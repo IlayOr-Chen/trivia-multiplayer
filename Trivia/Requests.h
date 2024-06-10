@@ -31,6 +31,24 @@ struct SignUpRequest
 	std::string email;
 } typedef SignUpRequest;
 
+struct GetPlayersInRoomRequest
+{
+	unsigned int roomId;
+} typedef GetPlayersInRoomRequest;
+
+struct JoinRoomRequest
+{
+	unsigned int roomId;
+} typedef JoinRoomRequest;
+
+struct CreateRoomRequest
+{
+	std::string roomName;
+	unsigned int maxUsers;
+	unsigned int questionCount;
+	unsigned int answerTimeout;
+} typedef CreateRoomRequest;
+
 struct RequestResult
 {
 	std::vector<unsigned char> response;
