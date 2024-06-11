@@ -52,7 +52,7 @@ RequestResult MenuRequestHandler::logout(RequestInfo reqInfo)
 	res.status = LOGOUT_RESPONSE;
 
 	reqResult.response = JsonResponsePacketSerializer::serializeLogoutResponse(res);
-	reqResult.newHandler = this->m_handlerFactory.createLoginRequestHandler(); //////////////////
+	reqResult.newHandler = this->m_handlerFactory.createLoginRequestHandler(); 
 
 	return reqResult;
 }
@@ -150,12 +150,12 @@ RequestResult MenuRequestHandler::createRoom(RequestInfo reqInfo)
 	CreateRoomRequest req = JsonRequestPacketDeserializer::deserializeCreateRoomRequest(reqInfo.buffer); 
 
 	RoomData roomData;
-	roomData.id = 0; ////////// roomId
+	roomData.id = 0;
 	roomData.name = req.roomName;
 	roomData.maxPlayers = req.maxUsers;
 	roomData.numOfQuestionsInGame = req.questionCount;
 	roomData.timePerQuestion = req.answerTimeout;
-	roomData.isActive = false; /////////
+	roomData.isActive = false; 
 
 	int code = this->m_handlerFactory.getRoomManager().createRoom(m_user, roomData); 
 
@@ -168,7 +168,7 @@ RequestResult MenuRequestHandler::createRoom(RequestInfo reqInfo)
 	res.status = CREATE_ROOM_RESPONSE;
 
 	reqResult.response = JsonResponsePacketSerializer::serializeCreateRoomResponse(res);
-	reqResult.newHandler = this; ////////
+	reqResult.newHandler = this; 
 
 	return reqResult;
 }

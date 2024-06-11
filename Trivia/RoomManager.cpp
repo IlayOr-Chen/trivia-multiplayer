@@ -3,6 +3,8 @@
 #define OK 1
 #define FAIL 0
 
+unsigned int RoomManager::currRoomId = 1;
+
 Room::Room(RoomData metadata, LoggedUser admin) : m_metadata(metadata)
 {
     addUser(admin);
@@ -75,8 +77,11 @@ int RoomManager::createRoom(LoggedUser admin, RoomData metadata)
         {
             std::cout << "Cant create room, room already exist.";
         }
+        metadata.id = this->currRoomId;
         Room newRoom = Room(metadata, admin);
         this->m_rooms.insert(std::pair<int, Room>(metadata.id, newRoom));
+        this->currRoomId++;
+
         return OK;
     }
     catch (const std::exception& e)
@@ -124,4 +129,9 @@ std::vector<RoomData> RoomManager::getRooms()
 Room& RoomManager::getRoom(int roomID)
 {
     return m_rooms[roomID];
+}
+
+unsigned int RoomManager::getCurrRoomId()
+{
+    return currRoomId;
 }
