@@ -3,8 +3,6 @@
 #define OK 1
 #define FAIL 0
 
-Room::Room() {}
-
 Room::Room(RoomData metadata, LoggedUser admin) : m_metadata(metadata)
 {
     addUser(admin);

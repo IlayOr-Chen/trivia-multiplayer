@@ -6,6 +6,8 @@
 #include <map>
 #include "LoginManager.h"
 
+#pragma warning(push)
+#pragma warning(disable : 26495)
 
 struct RoomData 
 {
@@ -18,11 +20,12 @@ struct RoomData
 
 } typedef RoomData;
 
+#pragma warning(pop)
 
 class Room 
 {
 public:
-	Room();
+	Room() = default;
 	Room(RoomData theRoomData, LoggedUser users);
 	~Room();
 	int addUser(LoggedUser user);
