@@ -4,7 +4,6 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeLoginResponse(
 {
     std::vector<unsigned char> buffer;
 
-    // serializing - convert the Json content into a string
     json j;
     j["status"] = res.status;
 
@@ -17,7 +16,6 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeSignupResponse
 {
     std::vector<unsigned char> buffer;
 
-    // serializing - convert the Json content into a string
     json j;
     j["status"] = res.status;
 
@@ -30,11 +28,122 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeErrorResponse(
 {
     std::vector<unsigned char> buffer;
 
-    // serializing - convert the Json content into a string
     json j;
     j["message"] = res.message;
 
     pushToBuff(buffer, ERROR_RESPONSE, j.dump());
+
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeLogoutResponse(LogoutResponse res)
+{
+    std::vector<unsigned char> buffer;
+
+    json j;
+    j["status"] = res.status;
+
+    pushToBuff(buffer, LOGOUT_RESPONSE, j.dump());
+
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetRoomsResponse(GetRoomsResponse res)
+{
+    int i = 0;
+    std::vector<unsigned char> buffer;
+
+    json j;
+
+    for (i = 0; i < res.rooms.size(); i++)
+    {
+        json current;
+        current["Name"] = res.rooms[i].name;
+        current["NoPlayers"] = res.rooms[i].maxPlayers;
+        current["NoQuestions"] = res.rooms[i].numOfQuestionsInGame;
+        current["Time"] = res.rooms[i].timePerQuestion;
+        current["Id"] = res.rooms[i].id;
+        current["State"] = res.rooms[i].isActive;
+
+        j["Rooms"].push_back(current);
+    }
+
+    pushToBuff(buffer, GET_ROOMS_RESPONSE, j.dump());
+
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetPlayersInRoomResponse(GetPlayersInRoomResponse res)
+{
+    int i = 0;
+    std::vector<unsigned char> buffer;
+
+    json j;
+
+    for (i = 0; i < res.players.size(); i++)
+    {
+        j["PlayersInRoom"].push_back(res.players[i]);
+    }
+
+    pushToBuff(buffer, GET_PLAYERS_IN_ROOM_RESPONSE, j.dump());
+
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetHighScoreResponse(GetHighScoreResponse res)
+{
+    int i = 0;
+    std::vector<unsigned char> buffer;
+
+    json j;
+
+    for (i = 0; i < res.statistics.size(); i++)
+    {
+        j["HighScores"].push_back(res.statistics[i]);
+    }
+
+    pushToBuff(buffer, GET_HIGH_SCORE_RESPONSE, j.dump());
+
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetPersonalStatsResponse(GetPersonalStatsResponse res)
+{
+    int i = 0;
+    std::vector<unsigned char> buffer;
+
+    json j;
+
+    for (i = 0; i < res.statistics.size(); i++)
+    {
+        j["UserStatistics"].push_back(res.statistics[i]);
+    }
+
+    pushToBuff(buffer, GET_PERSONAL_STATS_RESPONSE, j.dump());
+
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeJoinRoomResponse(JoinRoomResponse res)
+{
+    std::vector<unsigned char> buffer;
+
+    json j;
+    j["status"] = res.status;
+
+    pushToBuff(buffer, JOIN_ROOM_RESPONSE, j.dump());
+
+    return buffer;
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeCreateRoomResponse(CreateRoomResponse res)
+{
+    std::vector<unsigned char> buffer;
+
+    json j;
+    j["status"] = res.status;
+
+    pushToBuff(buffer, CREATE_ROOM_RESPONSE, j.dump());
 
     return buffer;
 }
