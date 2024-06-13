@@ -54,6 +54,7 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetRoomsRespon
     std::vector<unsigned char> buffer;
 
     json j;
+    j["status"] = res.status;
 
     for (i = 0; i < res.rooms.size(); i++)
     {
@@ -79,6 +80,7 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetPlayersInRo
     std::vector<unsigned char> buffer;
 
     json j;
+    j["status"] = res.status;
 
     for (i = 0; i < res.players.size(); i++)
     {
@@ -96,6 +98,7 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetHighScoreRe
     std::vector<unsigned char> buffer;
 
     json j;
+    j["status"] = res.status;
 
     for (i = 0; i < res.statistics.size(); i++)
     {
@@ -113,6 +116,7 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetPersonalSta
     std::vector<unsigned char> buffer;
 
     json j;
+    j["status"] = res.status;
 
     for (i = 0; i < res.statistics.size(); i++)
     {

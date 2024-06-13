@@ -73,15 +73,9 @@ void Communicator::startHandleRequests()
 void Communicator::handleNewClient(SOCKET clientSocket)
 {
 	const int MAX_SIZE = 4096, DATA_BYTE = 5;
-	const char* msg = "Hello";
 
 	try
 	{
-		if (send(clientSocket, msg, int(std::string(msg).size()), 0) == INVALID_SOCKET)
-		{
-			throw std::exception("Error while sending message to client");
-		}
-		
 		while (true)
 		{
 			try
@@ -89,6 +83,7 @@ void Communicator::handleNewClient(SOCKET clientSocket)
 				std::vector<unsigned char> buff(MAX_SIZE);
 				// receive the message 
 				int res = recv(clientSocket, reinterpret_cast<char*>(buff.data()), MAX_SIZE, 0);
+				std::cout << res;
 				if (res == INVALID_SOCKET)
 				{
 					std::string s = "Error while recieving from socket: ";
@@ -111,7 +106,7 @@ void Communicator::handleNewClient(SOCKET clientSocket)
 					data.push_back(buff[i]);
 				}
 				reqInfo.buffer = data;
-				
+
 				// check if the client isn't in the map, if so, create a new instance of LoginRequestHandler
 				if (m_clients.find(clientSocket) == m_clients.end())
 				{
