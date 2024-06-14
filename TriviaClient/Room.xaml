@@ -5,10 +5,18 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:TriviaClient"
         mc:Ignorable="d"
-        Title="Room" Height="450" Width="800">
+        Title="Trivia" Height="500" Width="700"
+        WindowStartupLocation="CenterScreen">
     <Grid>
-        <Button Name="btnCloseRoom" Click="btnCloseRoom_Click" Content="Close Room" FontSize="22" HorizontalAlignment="Center" Margin="0,268,0,0" VerticalAlignment="Top" Height="46" Width="148"/>
-        <Button Name="btnStartGame" Content="Start Game" FontSize="26" HorizontalAlignment="Center" Margin="0,327,0,0" VerticalAlignment="Top" Height="49" Width="174"/>
+        <ListBox x:Name="PlayersList" HorizontalAlignment="Center" VerticalAlignment="Top" Width="200" Height="150" Margin="0,140,0,0" DisplayMemberPath="Name"/>
 
+        <StackPanel x:Name="AdminButtons" Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,50">
+            <Button x:Name="btnCloseRoom" Click="btnCloseRoom_Click" Content="Close Room" Width="150" Height="40"/>
+            <Button x:Name="btnStartGame" Click="btnStartGame_Click" Content="Start Game" Width="150" Height="40"/>
+        </StackPanel>
+
+        <Button x:Name="LeaveRoomButton" Content="Leave Room" Width="150" Height="40" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,314,0,0"/>
+        <Label Name="RoomTitle" Content="" FontSize="30" HorizontalAlignment="Center" Margin="0,61,0,0" VerticalAlignment="Top"/>
+        <Label Name="RoomDetails" Content="" FontSize="14"  HorizontalAlignment="Center" Margin="0,109,0,0" VerticalAlignment="Top"/>
     </Grid>
 </Window>

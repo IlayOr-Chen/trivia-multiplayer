@@ -10,5 +10,13 @@
     <Grid>
         <Button Name="btnBack" Click="btnBack_Click" Content="Back" FontSize="20" HorizontalAlignment="Left" Margin="574,41,0,0" VerticalAlignment="Top" Height="36" Width="71" Foreground="Black"/>
 
+        <ListBox x:Name="RoomsListBox" FontSize="20" HorizontalContentAlignment="Center" SelectionChanged="RoomsListBox_SelectionChanged" Margin="217,176,217,156"/>
+
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,347,0,0" >
+            <Button x:Name="btnRefresh" Click="btnRefresh_Click" FontSize="17" Content="Refresh" Width="103" Margin="10" Height="29"/>
+            <Button x:Name="btnJoinRoom" Click="btnJoinRoom_Click"  FontSize="20" Content="Join Room" Width="130" Height="35" IsEnabled="False"/>
+        </StackPanel>
+        <Label Content="Rooms list:" FontSize="40" HorizontalAlignment="Center" Margin="0,107,0,0" VerticalAlignment="Top"/>
+
     </Grid>
 </Window>

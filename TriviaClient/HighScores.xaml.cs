@@ -27,17 +27,16 @@ namespace TriviaClient
 
             GetHighScoreResponse res = JsonResponseDeserializer.DeserializeGetHighScoreResponse(data);
 
-            if (res.statistics.Count == 3)
+            if (res.statistics.Count == 6)
             {
-                username1.Content = res.statistics[0];
-                username2.Content = res.statistics[1];
-                username3.Content = res.statistics[2];
+                username1.Content = res.statistics[0] + " - " + res.statistics[1];
+                username2.Content = res.statistics[2] + " - " + res.statistics[3];
+                username3.Content = res.statistics[4] + " - " + res.statistics[5];
             }
         }
         private void btnBack_Click(object sender, RoutedEventArgs e)
         {
-            MainWindow mainWindow = new MainWindow();
-            mainWindow.Show();
+            (Application.Current.MainWindow as MainWindow).Show();
             this.Close();
         }
     }

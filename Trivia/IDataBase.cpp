@@ -155,7 +155,7 @@ int SqliteDatabase::getNumOfCorrectAnswers(std::string name)
 int SqliteDatabase::getNumOfTotalAnswers(std::string name)
 {
     int num = 0;
-    std::string statement = "SELECT COUNT(UNAME) FROM STATISTIC;";
+    std::string statement = "SELECT COUNT(UNAME) FROM STATISTIC\ WHERE UNAME = \"" + name + "\";";
     num = getIntResult(this->db, statement);
     return num;
 }

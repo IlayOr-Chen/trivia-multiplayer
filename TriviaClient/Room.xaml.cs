@@ -19,28 +19,83 @@ namespace TriviaClient
     /// </summary>
     public partial class Room : Window
     {
-        private string roomName;
-        private int maxUsers;
-        private int questionCount;
-        private int answerTimeout;
+        private bool isAdmin = false;
+        private bool roomClosed = false;
 
-        public Room(string roomName, int maxUsers, int questionCount, int answerTimeout)
+        public Room(string roomId)
         {
             InitializeComponent();
 
-            this.roomName = roomName;
-            this.maxUsers = maxUsers;
-            this.questionCount = questionCount;
-            this.answerTimeout = answerTimeout;
+            handleRoom(roomId);
+        }
+        public Room(string roomName, int maxPlayers, int numOfQuestions, int timePerQuestion, bool isAdmin)
+        {
+            int i = 0;
 
+            InitializeComponent();
+            this.isAdmin = isAdmin;
 
+            // find the room id:
+            string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeGetRoomsRequest());
+            GetRoomsResponse gerRoomsRes = JsonResponseDeserializer.DeserializeGetRoomsResponse(data);  // error?
 
+            List<RoomData> rooms = gerRoomsRes.rooms;
+            string roomId = "";
+
+            roomId = rooms[rooms.Count - 1].id;
+
+            handleRoom(roomId, roomName, maxPlayers, numOfQuestions, timePerQuestion);
+        }
+
+        private void handleRoom(string roomId, string roomName = "", int maxPlayers = 0, int numOfQuestions = 0, int timePerQuestion = 0)
+        {
+            GetPlayersInRoomRequest req = new GetPlayersInRoomRequest
+            {
+                roomId = roomId // Change in version 3
+            };
+
+            string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeGetPlayersRequest(req));
+
+            GetPlayersInRoomResponse getPlayesrRes = JsonResponseDeserializer.DeserializeGetPlayersInRoomResponse(data);
+
+            LoadRoomData(roomName, maxPlayers, numOfQuestions, timePerQuestion, getPlayesrRes.players);
+        }
+
+        private void LoadRoomData(string roomName, int maxPlayers, int numOfQuestions, int timePerQuestion, List<string> players)
+        {
+            int i = 0;
+            RoomTitle.Content = $"You are connected to room {roomName}";
+            RoomDetails.Content = $"Max players: {maxPlayers}, Questions: {numOfQuestions}, Time per question: {timePerQuestion}";
+
+            PlayersList.ItemsSource = players;
+
+            if (isAdmin)
+            {
+                AdminButtons.Visibility = Visibility.Visible;
+                LeaveRoomButton.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                AdminButtons.Visibility = Visibility.Collapsed;
+                LeaveRoomButton.Visibility = Visibility.Visible;
+            }
+        }
+
+        private void btnStartGame_Click(object sender, RoutedEventArgs e)
+        {
+            
+        }
+
+        private void LeaveRoomButton_Click(object sender, RoutedEventArgs e)
+        {
+            (Application.Current.MainWindow as MainWindow).Show();
+            this.Close();
         }
 
         private void btnCloseRoom_Click(object sender, RoutedEventArgs e)
         {
-            MainWindow mainWindow = new MainWindow();
-            mainWindow.Show();
+            roomClosed = true; // handle
+            (Application.Current.MainWindow as MainWindow).Show();
             this.Close();
         }
     }

@@ -33,13 +33,12 @@ namespace TriviaClient
                 gamesNum.Content = "Number of games - " + res.statistics[3];
                 rightAnswersNum.Content = "Number of total answers - " + res.statistics[2];
                 wrongAnswersNum.Content = "Number of right answers - " + res.statistics[1];
-                avgTimeForQuestion.Content = "Average time for answer - " + res.statistics[0];
+                avgTimeForQuestion.Content = "Average time for answer - " + double.Parse(res.statistics[0]).ToString("F2");
             }
         }
         private void btnBack_Click(object sender, RoutedEventArgs e)
         {
-            MainWindow mainWindow = new MainWindow();
-            mainWindow.Show();
+            (Application.Current.MainWindow as MainWindow).Show();
             this.Close();
         }
     }

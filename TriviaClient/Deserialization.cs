@@ -112,51 +112,51 @@ namespace TriviaClient
         
         public static LoginResponse DeserializeLoginResponse(string buffer)
         {
-            return JsonConvert.DeserializeObject<LoginResponse>(deserializePacket(buffer));
+            return JsonConvert.DeserializeObject<LoginResponse>(deserializePacket(buffer.Substring(40)));
         }
 
         public static SignUpResponse DeserializeSignupResponse(string buffer)
         {
-            return JsonConvert.DeserializeObject<SignUpResponse>(deserializePacket(buffer));
+            return JsonConvert.DeserializeObject<SignUpResponse>(deserializePacket(buffer.Substring(40)));
         }
 
         public static ErrorResponse DeserializeErrorResponse(string buffer)
         {
-            return JsonConvert.DeserializeObject<ErrorResponse>(deserializePacket(buffer));
+            return JsonConvert.DeserializeObject<ErrorResponse>(deserializePacket(buffer.Substring(40)));
         }
 
         public static LogoutResponse DeserializeLogoutResponse(string buffer)
         {
-            return JsonConvert.DeserializeObject<LogoutResponse>(deserializePacket(buffer));
+            return JsonConvert.DeserializeObject<LogoutResponse>(deserializePacket(buffer.Substring(40)));
         }
 
         public static GetRoomsResponse DeserializeGetRoomsResponse(string buffer)
         {
-            return JsonConvert.DeserializeObject<GetRoomsResponse>(deserializePacket(buffer));
+            return JsonConvert.DeserializeObject<GetRoomsResponse>(deserializePacket(buffer.Substring(40)));
         }
 
         public static GetPlayersInRoomResponse DeserializeGetPlayersInRoomResponse(string buffer)
         {
-            return JsonConvert.DeserializeObject<GetPlayersInRoomResponse>(buffer);
+            return JsonConvert.DeserializeObject<GetPlayersInRoomResponse>(deserializePacket(buffer.Substring(40)));
         }
 
         public static GetHighScoreResponse DeserializeGetHighScoreResponse(string buffer)
         {
-            return JsonConvert.DeserializeObject<GetHighScoreResponse>(deserializePacket(buffer));
+            return JsonConvert.DeserializeObject<GetHighScoreResponse>(deserializePacket(buffer.Substring(40)));
         }
 
         public static GetPersonalStatsResponse DeserializeGetPersonalStatsResponse(string buffer)
         {
-            return JsonConvert.DeserializeObject<GetPersonalStatsResponse>(deserializePacket(buffer));
+            return JsonConvert.DeserializeObject<GetPersonalStatsResponse>(deserializePacket(buffer.Substring(40)));
         }
         public static JoinRoomResponse DeserializeJoinRoomResponse(string buffer)
         {
-            return JsonConvert.DeserializeObject<JoinRoomResponse>(deserializePacket(buffer));
+            return JsonConvert.DeserializeObject<JoinRoomResponse>(deserializePacket(buffer.Substring(40)));
         }
 
         public static CreateRoomResponse DeserializeCreateRoomResponse(string buffer)
         {
-            return JsonConvert.DeserializeObject<CreateRoomResponse>(deserializePacket(buffer));
+            return JsonConvert.DeserializeObject<CreateRoomResponse>(deserializePacket(buffer.Substring(40)));
         }
     }
 }

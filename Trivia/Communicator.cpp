@@ -83,7 +83,6 @@ void Communicator::handleNewClient(SOCKET clientSocket)
 				std::vector<unsigned char> buff(MAX_SIZE);
 				// receive the message 
 				int res = recv(clientSocket, reinterpret_cast<char*>(buff.data()), MAX_SIZE, 0);
-				std::cout << res;
 				if (res == INVALID_SOCKET)
 				{
 					std::string s = "Error while recieving from socket: ";
@@ -120,6 +119,7 @@ void Communicator::handleNewClient(SOCKET clientSocket)
 				{
 					RequestResult reqResult = client->handleRequest(reqInfo);
 					std::vector<unsigned char> response = reqResult.response;
+					m_clients[clientSocket] = reqResult.newHandler;
 					
 					// send the response to the client
 					if (send(clientSocket, reinterpret_cast<char*>(response.data()), int(response.size()), 0) == INVALID_SOCKET)
