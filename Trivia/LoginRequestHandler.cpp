@@ -6,17 +6,17 @@ LoginRequestHandler::LoginRequestHandler(RequestHandlerFactory& factory) : m_han
 
 bool LoginRequestHandler::isRequestRelevant(RequestInfo req)
 {
-	return req.id == RequestId::LogIn || req.id == RequestId::SignUp;
+	return req.id == RequestId::LOGIN || req.id == RequestId::SIGNUP;
 }
 
 RequestResult LoginRequestHandler::handleRequest(RequestInfo reqInfo)
 {
 	switch (reqInfo.id)
 	{
-	case RequestId::LogIn:
+	case RequestId::LOGIN:
 		return login(reqInfo);
 		break;
-	case RequestId::SignUp:
+	case RequestId::SIGNUP:
 		return signup(reqInfo);
 		break;
 	default:

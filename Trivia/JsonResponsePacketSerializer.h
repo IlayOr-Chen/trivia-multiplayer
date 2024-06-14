@@ -16,6 +16,14 @@ public:
 	static std::vector<unsigned char> serializeLoginResponse(LoginResponse res);
 	static std::vector<unsigned char> serializeSignupResponse(SignupResponse res);
 	static std::vector<unsigned char> serializeErrorResponse(ErrorResponse res);
+	
+	static std::vector<unsigned char> serializeLogoutResponse(LogoutResponse res);
+	static std::vector<unsigned char> serializeGetRoomsResponse(GetRoomsResponse res);
+	static std::vector<unsigned char> serializeGetPlayersInRoomResponse(GetPlayersInRoomResponse res);
+	static std::vector<unsigned char> serializeGetHighScoreResponse(GetHighScoreResponse res);
+	static std::vector<unsigned char> serializeGetPersonalStatsResponse(GetPersonalStatsResponse res);
+	static std::vector<unsigned char> serializeJoinRoomResponse(JoinRoomResponse res);
+	static std::vector<unsigned char> serializeCreateRoomResponse(CreateRoomResponse res);
 
 private:
 	template <typename T>
