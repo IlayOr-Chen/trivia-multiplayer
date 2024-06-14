@@ -67,7 +67,7 @@ int SqliteDatabase::doesUserExists(const std::string& username)
 	int res = sqlite3_exec(db, userGetQuery.c_str(), existsCallback, &ans, nullptr);
 	if (res != SQLITE_OK)
 	{
-		std::cerr << "ERROR SQL - Getting user" << std::endl;
+		std::cerr << "ERROR doesUserExist" << std::endl;
 		ans = DB_ERROR;
 	}
 	return ans;
@@ -81,7 +81,7 @@ int SqliteDatabase::doesPasswordMatch(const std::string& username, const std::st
 	int res = sqlite3_exec(db, checkPasswordQuery.c_str(), existsCallback, &ans, nullptr);
 	if (res != SQLITE_OK)
 	{
-		std::cerr << "ERROR SQL - Getting user" << std::endl;
+		std::cerr << "ERROR doesPasswordMatch" << std::endl;
 		ans = DB_ERROR;
 	}
 	return ans;
@@ -155,7 +155,7 @@ int SqliteDatabase::getNumOfCorrectAnswers(std::string name)
 int SqliteDatabase::getNumOfTotalAnswers(std::string name)
 {
     int num = 0;
-    std::string statement = "SELECT COUNT(UNAME) FROM STATISTIC;";
+    std::string statement = "SELECT COUNT(UNAME) FROM STATISTIC\ WHERE UNAME = \"" + name + "\";";
     num = getIntResult(this->db, statement);
     return num;
 }
@@ -180,8 +180,9 @@ std::vector<std::string> SqliteDatabase::getHighScore()
 {
     std::vector<std::string> scores;
     std::string statement = "SELECT UNAME, SCORE FROM STATISTIC ORDER BY SCORE DESC LIMIT 3;";
-
+    std::cout << "test";
     int res = sqlite3_exec(db, statement.c_str(), getHighScoreCallback, &scores, nullptr);
+    std::cout << res;
     if (res != SQLITE_OK)
     {
         return std::vector<std::string>();
