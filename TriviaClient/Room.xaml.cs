@@ -11,6 +11,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using System.Windows.Threading;
+
 
 namespace TriviaClient
 {
@@ -22,40 +24,51 @@ namespace TriviaClient
         private bool isAdmin = false;
         private bool roomClosed = false;
 
-        public Room(string roomId)
+        public Room(int roomId, string loggedUsername)
         {
             InitializeComponent();
+            showLoggedUser.Content = loggedUsername;
 
-            handleRoom(roomId);
+            string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeGetRoomsRequest());
+            GetRoomsResponse gerRoomsRes = JsonResponseDeserializer.DeserializeGetRoomsResponse(data);
+
+            List<RoomData> rooms = gerRoomsRes.rooms;
+
+            foreach(RoomData roomData in rooms)
+            {
+                if(roomData.id == roomId)
+                {
+                    handleRoom(roomId, roomData.name, roomData.maxPlayers, roomData.numOfQuestionsInGame, roomData.timePerQuestion);
+                }
+            }
         }
-        public Room(string roomName, int maxPlayers, int numOfQuestions, int timePerQuestion, bool isAdmin)
+        public Room(string roomName, int maxPlayers, int numOfQuestions, int timePerQuestion, bool isAdmin, string loggedUsername)
         {
             int i = 0;
 
             InitializeComponent();
+            showLoggedUser.Content = loggedUsername;
             this.isAdmin = isAdmin;
 
             // find the room id:
             string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeGetRoomsRequest());
-            GetRoomsResponse gerRoomsRes = JsonResponseDeserializer.DeserializeGetRoomsResponse(data);  // error?
+            GetRoomsResponse gerRoomsRes = JsonResponseDeserializer.DeserializeGetRoomsResponse(data); 
 
             List<RoomData> rooms = gerRoomsRes.rooms;
-            string roomId = "";
 
-            roomId = rooms[rooms.Count - 1].id;
+            int roomId = rooms[rooms.Count - 1].id;
 
             handleRoom(roomId, roomName, maxPlayers, numOfQuestions, timePerQuestion);
         }
 
-        private void handleRoom(string roomId, string roomName = "", int maxPlayers = 0, int numOfQuestions = 0, int timePerQuestion = 0)
+        private void handleRoom(int roomId, string roomName, int maxPlayers, int numOfQuestions, int timePerQuestion)
         {
             GetPlayersInRoomRequest req = new GetPlayersInRoomRequest
             {
-                roomId = roomId // Change in version 3
+                roomId = roomId
             };
 
             string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeGetPlayersRequest(req));
-
             GetPlayersInRoomResponse getPlayesrRes = JsonResponseDeserializer.DeserializeGetPlayersInRoomResponse(data);
 
             LoadRoomData(roomName, maxPlayers, numOfQuestions, timePerQuestion, getPlayesrRes.players);
@@ -63,21 +76,20 @@ namespace TriviaClient
 
         private void LoadRoomData(string roomName, int maxPlayers, int numOfQuestions, int timePerQuestion, List<string> players)
         {
-            int i = 0;
             RoomTitle.Content = $"You are connected to room {roomName}";
-            RoomDetails.Content = $"Max players: {maxPlayers}, Questions: {numOfQuestions}, Time per question: {timePerQuestion}";
+            RoomDetails.Content = $"max_number_players: {maxPlayers}, number_of_questions: {numOfQuestions}, time_per_question: {timePerQuestion}";
 
-            PlayersList.ItemsSource = players;
+            PlayersListBox.ItemsSource = players;
 
             if (isAdmin)
             {
                 AdminButtons.Visibility = Visibility.Visible;
-                LeaveRoomButton.Visibility = Visibility.Collapsed;
+                btnLeaveRoom.Visibility = Visibility.Collapsed;
             }
             else
             {
                 AdminButtons.Visibility = Visibility.Collapsed;
-                LeaveRoomButton.Visibility = Visibility.Visible;
+                btnLeaveRoom.Visibility = Visibility.Visible;
             }
         }
 
@@ -86,15 +98,15 @@ namespace TriviaClient
             
         }
 
-        private void LeaveRoomButton_Click(object sender, RoutedEventArgs e)
+        private void btnCloseRoom_Click(object sender, RoutedEventArgs e)
         {
+            roomClosed = true; // handle
             (Application.Current.MainWindow as MainWindow).Show();
             this.Close();
         }
 
-        private void btnCloseRoom_Click(object sender, RoutedEventArgs e)
+        private void btnLeaveRoom_Click(object sender, RoutedEventArgs e)
         {
-            roomClosed = true; // handle
             (Application.Current.MainWindow as MainWindow).Show();
             this.Close();
         }

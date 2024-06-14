@@ -9,9 +9,12 @@ namespace TriviaClient
     /// </summary>
     public partial class CreateRoom : Window
     {
-        public CreateRoom()
+        private string loggedUsername;
+        public CreateRoom(string loggedUsername)
         {
             InitializeComponent();
+            showLoggedUser.Content = loggedUsername;
+            this.loggedUsername = loggedUsername;
         }
 
         private void btnBack_Click(object sender, RoutedEventArgs e)
@@ -54,7 +57,7 @@ namespace TriviaClient
                 }
                 else
                 {
-                    Room room = new Room(req.roomName, req.maxUsers, req.questionCount, req.answerTimeout, true);
+                    Room room = new Room(req.roomName, req.maxUsers, req.questionCount, req.answerTimeout, true, loggedUsername);
                     room.Show();
                     this.Close();
                 }

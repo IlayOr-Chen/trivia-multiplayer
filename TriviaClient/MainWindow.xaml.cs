@@ -94,6 +94,11 @@ namespace TriviaClient
                 buffer = new byte[4096];
                 int bytesRead = background_worker.clientStream.Read(buffer, 0, 4096);
 
+                if(bytesRead == 0)
+                {
+                    MessageBox.Show("There was an error with the connection with the server");
+                }
+
                 return System.Text.Encoding.UTF8.GetString(buffer, 0, bytesRead);
             }
             catch (Exception ex)
@@ -152,45 +157,53 @@ namespace TriviaClient
 
         private void btnCreateRoom_Click(object sender, RoutedEventArgs e)
         {
-            CreateRoom createRoomWindow = new CreateRoom();
+            CreateRoom createRoomWindow = new CreateRoom(loggedUsername);
             createRoomWindow.Show();
             this.Hide();
         }
 
         private void btnJoinRoom_Click(object sender, RoutedEventArgs e)
         {
-            JoinRoom joinRoomWindow = new JoinRoom();
+            JoinRoom joinRoomWindow = new JoinRoom(loggedUsername);
             joinRoomWindow.Show();
             this.Hide();
         }
 
         private void btnStats_Click(object sender, RoutedEventArgs e)
         {
-            Statistics statsWindow = new Statistics();
+            Statistics statsWindow = new Statistics(loggedUsername);
             statsWindow.Show();
             this.Hide();
         }
 
         private void btnHighScores_Click(object sender, RoutedEventArgs e)
         {
-            HighScores highScoresWindow = new HighScores();
+            HighScores highScoresWindow = new HighScores(loggedUsername);
             highScoresWindow.Show();
             this.Hide();
         }
 
         private void btnSignOut_Click(object sender, RoutedEventArgs e)
         {
-            loggedUsername = "";
+            string data = sendAndRecieve(JsonRequestSerializer.SerializeLogoutRequest());
+            int code = JsonResponseDeserializer.bitsToInt(data.Substring(0, 8));
 
-            loginStackPanel.Visibility = Visibility.Visible;
-            showLoggedUser.Content = "";
-            helloLoggedUser.Content = "";
-            btnJoinRoom.IsEnabled = false;
-            btnCreateRoom.IsEnabled = false;
-            btnStats.IsEnabled = false;
-            btnHighScores.IsEnabled = false;
-            btnSignUp.Visibility = Visibility.Visible;
-            btnSignOut.Visibility = Visibility.Collapsed;
+            if (code == (int)Responses.ERROR)
+                MessageBox.Show("There was an error, please try again.");
+            else
+            {
+                loggedUsername = "";
+
+                loginStackPanel.Visibility = Visibility.Visible;
+                showLoggedUser.Content = "";
+                helloLoggedUser.Content = "";
+                btnJoinRoom.IsEnabled = false;
+                btnCreateRoom.IsEnabled = false;
+                btnStats.IsEnabled = false;
+                btnHighScores.IsEnabled = false;
+                btnSignUp.Visibility = Visibility.Visible;
+                btnSignOut.Visibility = Visibility.Collapsed;
+            }
         }
         private void UsernameTextBox_KeyDown(object sender, KeyEventArgs e)
         {

@@ -21,9 +21,9 @@ namespace TriviaClient
     /// </summary>
     public partial class CurrRoom
     {
-        public string roomId { get; set; }
+        public int roomId { get; set; }
         public string name { get; set; }
-        public CurrRoom(string roomId, string name)
+        public CurrRoom(int roomId, string name)
         {
             this.roomId = roomId;
             this.name = name;
@@ -32,11 +32,14 @@ namespace TriviaClient
     public partial class JoinRoom : Window
     {
         public ObservableCollection<CurrRoom> Rooms { get; set; }
-        public JoinRoom()
+        private string loggedUsername;
+        public JoinRoom(string loggedUsername)
         {
             int i = 0;
 
             InitializeComponent();
+            showLoggedUser.Content = loggedUsername;
+            this.loggedUsername = loggedUsername;
 
             Rooms = new ObservableCollection<CurrRoom>();
             RoomsListBox.ItemsSource = Rooms;
@@ -44,10 +47,13 @@ namespace TriviaClient
             string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeGetRoomsRequest());
             GetRoomsResponse getRoomsRes = JsonResponseDeserializer.DeserializeGetRoomsResponse(data);
 
-            // print all the rooms names
-            for (i = 0; i < getRoomsRes.rooms.Count; i++)
+            if (getRoomsRes != null && getRoomsRes.rooms != null)
             {
-                Rooms.Add(new CurrRoom(getRoomsRes.rooms[i].id, getRoomsRes.rooms[i].name));
+                // print all the rooms names
+                for (i = 0; i < getRoomsRes.rooms.Count; i++)
+                {
+                    Rooms.Add(new CurrRoom(getRoomsRes.rooms[i].id, getRoomsRes.rooms[i].name));
+                }
             }
         }
 
@@ -57,15 +63,30 @@ namespace TriviaClient
 
             if (selectedRoom != null)
             {
-                Room room = new Room(selectedRoom.roomId);
-                room.Show();
-                this.Close();
+                JoinRoomRequest req = new JoinRoomRequest
+                {
+                    roomId = selectedRoom.roomId
+                };
+
+                string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeJoinRoomRequest(req));
+                int code = JsonResponseDeserializer.bitsToInt(data.Substring(0, 8));
+
+                if (code == (int)Responses.ERROR)
+                {
+                    errorMsg.Content = "You can't join to room " + selectedRoom.name;
+                }
+                else
+                {
+                    Room room = new Room(selectedRoom.roomId, loggedUsername);
+                    room.Show();
+                    this.Close();
+                }
             }
         }
 
         private void btnRefresh_Click(object sender, RoutedEventArgs e)
         {
-            JoinRoom room = new JoinRoom();
+            JoinRoom room = new JoinRoom(loggedUsername);
             room.Show();
             this.Close();
         }

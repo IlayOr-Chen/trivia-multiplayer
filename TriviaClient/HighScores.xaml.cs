@@ -19,10 +19,11 @@ namespace TriviaClient
     /// </summary>
     public partial class HighScores : Window
     {
-        public HighScores()
+        public HighScores(string loggedUsername)
         {
             InitializeComponent();
-            
+            showLoggedUser.Content = loggedUsername;
+
             string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeGetHighScoreRequest());
 
             GetHighScoreResponse res = JsonResponseDeserializer.DeserializeGetHighScoreResponse(data);

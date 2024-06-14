@@ -8,14 +8,15 @@
         Title="Trivia" Height="500" Width="700"
         WindowStartupLocation="CenterScreen">
     <Grid>
-        <ListBox x:Name="PlayersList" HorizontalAlignment="Center" VerticalAlignment="Top" Width="200" Height="150" Margin="0,140,0,0" DisplayMemberPath="Name"/>
+        <ListBox x:Name="PlayersListBox" FontSize="17" HorizontalContentAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Top" Width="200" Height="150" Margin="0,140,0,0" FontFamily="Bahnschrift"/>
+        <Label Name="showLoggedUser" FontWeight="Bold" HorizontalAlignment="Left" Margin="10,8,0,0" VerticalAlignment="Top" FontFamily="Yu Gothic" FontSize="20"/>
 
         <StackPanel x:Name="AdminButtons" Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,50">
             <Button x:Name="btnCloseRoom" Click="btnCloseRoom_Click" Content="Close Room" Width="150" Height="40"/>
             <Button x:Name="btnStartGame" Click="btnStartGame_Click" Content="Start Game" Width="150" Height="40"/>
         </StackPanel>
 
-        <Button x:Name="LeaveRoomButton" Content="Leave Room" Width="150" Height="40" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,314,0,0"/>
+        <Button x:Name="btnLeaveRoom" Click="btnLeaveRoom_Click" Content="Leave Room" Width="150" Height="40" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,314,0,0"/>
         <Label Name="RoomTitle" Content="" FontSize="30" HorizontalAlignment="Center" Margin="0,61,0,0" VerticalAlignment="Top"/>
         <Label Name="RoomDetails" Content="" FontSize="14"  HorizontalAlignment="Center" Margin="0,109,0,0" VerticalAlignment="Top"/>
     </Grid>

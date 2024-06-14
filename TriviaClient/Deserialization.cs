@@ -9,7 +9,7 @@ namespace TriviaClient
 {
     internal class RoomData
     {
-        public string id { get; set; }
+        public int id { get; set; }
         public string name { get; set; }
         public int maxPlayers { get; set; }
         public int numOfQuestionsInGame { get; set; }

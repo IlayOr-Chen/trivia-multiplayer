@@ -8,6 +8,8 @@
         Title="Trivia" Height="500" Width="700"
         WindowStartupLocation="CenterScreen">
     <Grid>
+        <Label Name="showLoggedUser" FontWeight="Bold" HorizontalAlignment="Left" Margin="10,8,0,0" VerticalAlignment="Top" FontFamily="Yu Gothic" FontSize="20"/>
+
         <Button Name="btnBack" Click="btnBack_Click"  Content="Back" FontSize="20" HorizontalAlignment="Left" Margin="574,41,0,0" VerticalAlignment="Top" Height="36" Width="71" Foreground="Black"/>
 
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Top" Width="476" Margin="0,134,0,0">

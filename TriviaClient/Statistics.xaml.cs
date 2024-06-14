@@ -20,9 +20,10 @@ namespace TriviaClient
     /// </summary>
     public partial class Statistics : Window
     {
-        public Statistics()
+        public Statistics(string loggedUsername)
         {
             InitializeComponent();
+            showLoggedUser.Content = loggedUsername;
 
             string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeGetPersonalStatsRequest());
 

@@ -8,6 +8,8 @@
         Title="Trivia" Height="500" Width="700"
         WindowStartupLocation="CenterScreen">
     <Grid>
+        <Label Name="showLoggedUser" FontWeight="Bold" HorizontalAlignment="Left" Margin="10,8,0,0" VerticalAlignment="Top" FontFamily="Yu Gothic" FontSize="20"/>
+
         <Button Name="btnBack" Click="btnBack_Click" Content="Back" FontSize="20" HorizontalAlignment="Left" Margin="574,41,0,0" VerticalAlignment="Top" Height="36" Width="71" Foreground="Black"/>
         <Label Content="My performances" FontSize="50" FontFamily="Comic Sans MS" HorizontalAlignment="Center" Margin="0,98,0,0" VerticalAlignment="Top"/>
         <Label Name="gamesNum" Content="Number of games - 0" FontFamily="David" FontSize="30" HorizontalAlignment="Center" Margin="0,191,0,0" VerticalAlignment="Top"/>
