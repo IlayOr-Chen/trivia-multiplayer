@@ -54,18 +54,19 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetRoomsRespon
     std::vector<unsigned char> buffer;
 
     json j;
+    j["status"] = res.status;
 
     for (i = 0; i < res.rooms.size(); i++)
     {
         json current;
-        current["Name"] = res.rooms[i].name;
-        current["NoPlayers"] = res.rooms[i].maxPlayers;
-        current["NoQuestions"] = res.rooms[i].numOfQuestionsInGame;
-        current["Time"] = res.rooms[i].timePerQuestion;
-        current["Id"] = res.rooms[i].id;
-        current["State"] = res.rooms[i].isActive;
+        current["name"] = res.rooms[i].name;
+        current["maxPlayers"] = res.rooms[i].maxPlayers;
+        current["numOfQuestionsInGame"] = res.rooms[i].numOfQuestionsInGame;
+        current["timePerQuestion"] = res.rooms[i].timePerQuestion;
+        current["id"] = res.rooms[i].id;
+        current["isActive"] = res.rooms[i].isActive;
 
-        j["Rooms"].push_back(current);
+        j["rooms"].push_back(current);
     }
 
     pushToBuff(buffer, GET_ROOMS_RESPONSE, j.dump());
@@ -79,10 +80,11 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetPlayersInRo
     std::vector<unsigned char> buffer;
 
     json j;
+    j["status"] = res.status;
 
     for (i = 0; i < res.players.size(); i++)
     {
-        j["PlayersInRoom"].push_back(res.players[i]);
+        j["players"].push_back(res.players[i]);
     }
 
     pushToBuff(buffer, GET_PLAYERS_IN_ROOM_RESPONSE, j.dump());
@@ -96,10 +98,11 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetHighScoreRe
     std::vector<unsigned char> buffer;
 
     json j;
+    j["status"] = res.status;
 
     for (i = 0; i < res.statistics.size(); i++)
     {
-        j["HighScores"].push_back(res.statistics[i]);
+        j["statistics"].push_back(res.statistics[i]);
     }
 
     pushToBuff(buffer, GET_HIGH_SCORE_RESPONSE, j.dump());
@@ -113,10 +116,11 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetPersonalSta
     std::vector<unsigned char> buffer;
 
     json j;
+    j["status"] = res.status;
 
     for (i = 0; i < res.statistics.size(); i++)
     {
-        j["UserStatistics"].push_back(res.statistics[i]);
+        j["statistics"].push_back(res.statistics[i]);
     }
 
     pushToBuff(buffer, GET_PERSONAL_STATS_RESPONSE, j.dump());

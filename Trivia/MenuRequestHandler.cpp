@@ -109,8 +109,9 @@ RequestResult MenuRequestHandler::getPersonalStats(RequestInfo reqInfo)
 RequestResult MenuRequestHandler::getHighScore(RequestInfo reqInfo)
 {
 	RequestResult reqResult;
-
+	std::cout << "check1\n";
 	std::vector<std::string> stats = this->m_handlerFactory.getStatisticsManager().getHighScore();
+	std::cout << "check2\n";
 
 	GetHighScoreResponse res;
 	res.status = GET_HIGH_SCORE_RESPONSE;

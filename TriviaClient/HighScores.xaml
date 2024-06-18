@@ -1,0 +1,20 @@
+﻿<Window x:Class="TriviaClient.HighScores"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:TriviaClient"
+        mc:Ignorable="d"
+        Title="Trivia" Height="500" Width="700"
+        WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Label Name="showLoggedUser" FontWeight="Bold" HorizontalAlignment="Left" Margin="10,8,0,0" VerticalAlignment="Top" FontFamily="Yu Gothic" FontSize="20"/>
+
+        <Button Name="btnBack" Click="btnBack_Click" Content="Back" FontSize="20" HorizontalAlignment="Left" Margin="574,41,0,0" VerticalAlignment="Top" Height="36" Width="71" Foreground="Black"/>
+        <Label Content="Best Scores" FontSize="55" FontFamily="Comic Sans MS" HorizontalAlignment="Center" Margin="0,98,0,0" VerticalAlignment="Top"/>
+        <Label Name="username1" Content="" FontSize="40" HorizontalAlignment="Center" Margin="0,185,0,0" VerticalAlignment="Top"/>
+        <Label Name="username2" Content="" FontSize="40" HorizontalAlignment="Center" Margin="0,255,0,0" VerticalAlignment="Top"/>
+        <Label Name="username3" Content="" FontSize="40" HorizontalAlignment="Center" Margin="0,325,0,0" VerticalAlignment="Top"/>
+
+    </Grid>
+</Window>

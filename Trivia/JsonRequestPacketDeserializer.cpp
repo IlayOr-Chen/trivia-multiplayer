@@ -9,9 +9,7 @@ std::string JsonRequestPacketDeserializer::deserializePacket(const std::string& 
     for (size_t i = 0; i < buffer.size(); i += NUM_OF_BITS)
     {
         std::string byte_str = buffer.substr(i, NUM_OF_BITS);
-
         int byte_value = std::stoi(byte_str, nullptr, 2);
-
         result += static_cast<char>(byte_value);
     }
 
