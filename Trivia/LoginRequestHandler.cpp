@@ -2,19 +2,19 @@
 #include "JsonRequestPacketDeserializer.h"
 #include "JsonResponsePacketSerializer.h"
 
-LoginRequestHandler::LoginRequestHandler(RequestHandlerFactory& factory) : m_handlerFactory(factory) {}
+LoginRequestHandler::LoginRequestHandler(RequestHandlerFactory& factory, std::map<SOCKET, IRequestHandler*>& clients) : m_handlerFactory(factory), m_clients(clients) {}
 
 bool LoginRequestHandler::isRequestRelevant(RequestInfo req)
 {
 	return req.id == RequestId::LOGIN || req.id == RequestId::SIGNUP;
 }
 
-RequestResult LoginRequestHandler::handleRequest(RequestInfo reqInfo)
+RequestResult LoginRequestHandler::handleRequest(RequestInfo reqInfo, SOCKET socket)
 {
 	switch (reqInfo.id)
 	{
 	case RequestId::LOGIN:
-		return login(reqInfo);
+		return login(reqInfo, socket);
 		break;
 	case RequestId::SIGNUP:
 		return signup(reqInfo);
@@ -50,12 +50,12 @@ RequestResult LoginRequestHandler::signup(RequestInfo reqInfo)
 	return reqResult;
 }
 
-RequestResult LoginRequestHandler::login(RequestInfo reqInfo)
+RequestResult LoginRequestHandler::login(RequestInfo reqInfo, SOCKET socket)
 {
 	RequestResult reqResult;
 
 	LoginRequest loginReq = JsonRequestPacketDeserializer::deserializeLoginRequest(reqInfo.buffer);
-	int code = this->m_handlerFactory.getLoginManager().login(loginReq.username, loginReq.password);
+	int code = this->m_handlerFactory.getLoginManager().login(loginReq.username, loginReq.password, socket);
 
 	if (code == FAIL)
 	{
@@ -72,8 +72,8 @@ RequestResult LoginRequestHandler::login(RequestInfo reqInfo)
 
 	reqResult.response = JsonResponsePacketSerializer::serializeLoginResponse(loginRes);
 
-	LoggedUser user(loginReq.username);
-	reqResult.newHandler = this->m_handlerFactory.createMenuRequestHandler(user);
+	LoggedUser user(loginReq.username, socket);
+	reqResult.newHandler = this->m_handlerFactory.createMenuRequestHandler(user, m_clients);
 
 	return reqResult;
 }

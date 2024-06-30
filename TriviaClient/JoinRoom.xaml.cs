@@ -77,7 +77,7 @@ namespace TriviaClient
                 }
                 else
                 {
-                    Room room = new Room(selectedRoom.roomId, loggedUsername);
+                    Room room = new Room(loggedUsername, false);
                     room.Show();
                     this.Close();
                 }

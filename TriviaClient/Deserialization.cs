@@ -18,12 +18,12 @@ namespace TriviaClient
     }
     internal class LoginResponse
     {
-        public char status { get; set; }
+        public int status { get; set; }
     }
 
     internal class SignUpResponse
     {
-        public char status { get; set; }
+        public int status { get; set; }
     }
 
     internal class ErrorResponse
@@ -33,50 +33,68 @@ namespace TriviaClient
 
     internal class LogoutResponse
     {
-        public char status { get; set; }
+        public int status { get; set; }
     }
 
     internal class GetRoomsResponse
     {
-        public char status { get; set; }
+        public int status { get; set; }
         public List<RoomData> rooms { get; set; }
 
     }
 
     internal class GetPlayersInRoomResponse
     {
-        public char status { get; set; }
+        public int status { get; set; }
         public List<string> players { get; set; }
     }
 
     internal class GetHighScoreResponse
     {
-        public char status { get; set; }
+        public int status { get; set; }
         public List<string> statistics { get; set; }
     }
 
     internal class GetPersonalStatsResponse
     {
-        public char status { get; set; }
+        public int status { get; set; }
         public List<string> statistics { get; set; }
     }
 
     internal class JoinRoomResponse
     {
-        public char status { get; set; }
+        public int status { get; set; }
     }
 
     internal class CreateRoomResponse
     {
-        public char status { get; set; }
+        public int status { get; set; }
+    }
+
+    internal class CloseRoomResponse
+    {
+        public int status { get; set; }
+    }
+
+    internal class StartGameResponse
+    {
+        public int status { get; set; }
     }
 
     internal class GetRoomStateResponse
     {
-        public int answerTimeout { get; set; }
-        public int questionCount { get; set; }
+        public int status { get; set; }
+        public string roomName { get; set; }
         public bool hasGameBegun { get; set; }
         public List<string> players { get; set; }
+        public int maxPlayers { get; set; }
+        public int questionCount { get; set; }
+        public int answerTimeout {  get; set; }
+    }
+
+    internal class LeaveRoomResponse
+    {
+        public int status { get; set; }
     }
 
     internal class JsonResponseDeserializer
@@ -89,7 +107,7 @@ namespace TriviaClient
         {
             int result = 0;
 
-            foreach(char bit in bits)
+            foreach (char bit in bits)
             {
                 result = (result << 1) | (bit - '0');
             }
@@ -109,7 +127,7 @@ namespace TriviaClient
 
             return result;
         }
-        
+
         public static LoginResponse DeserializeLoginResponse(string buffer)
         {
             return JsonConvert.DeserializeObject<LoginResponse>(deserializePacket(buffer.Substring(40)));
@@ -157,6 +175,26 @@ namespace TriviaClient
         public static CreateRoomResponse DeserializeCreateRoomResponse(string buffer)
         {
             return JsonConvert.DeserializeObject<CreateRoomResponse>(deserializePacket(buffer.Substring(40)));
+        }
+
+        public static CloseRoomResponse DeserializeCloseRoomResponse(string buffer)
+        {
+            return JsonConvert.DeserializeObject<CloseRoomResponse>(deserializePacket(buffer.Substring(40)));
+        }
+
+        public static StartGameResponse DeserializeStartGameResponse(string buffer)
+        {
+            return JsonConvert.DeserializeObject<StartGameResponse>(deserializePacket(buffer.Substring(40)));
+        }
+
+        public static GetRoomStateResponse DeserializeGetRoomStateResponse(string buffer)
+        {
+            return JsonConvert.DeserializeObject<GetRoomStateResponse>(deserializePacket(buffer.Substring(40)));
+        }
+
+        public static LeaveRoomResponse DeserializeLeaveRoomResponse(string buffer)
+        {
+            return JsonConvert.DeserializeObject<LeaveRoomResponse>(deserializePacket(buffer.Substring(40)));
         }
     }
 }

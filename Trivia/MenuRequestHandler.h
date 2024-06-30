@@ -7,9 +7,9 @@ class RequestHandlerFactory;
 class MenuRequestHandler : public IRequestHandler
 {
 public:
-	MenuRequestHandler(RequestHandlerFactory& factory, LoggedUser user);
+	MenuRequestHandler(RequestHandlerFactory& factory, LoggedUser user, std::map<SOCKET, IRequestHandler*>& clients);
 	virtual bool isRequestRelevant(RequestInfo req) override;
-	virtual RequestResult handleRequest(RequestInfo req) override;
+	virtual RequestResult handleRequest(RequestInfo req, SOCKET socket) override;
 
 	RequestResult logout(RequestInfo reqInfo);
 	RequestResult getRooms(RequestInfo reqInfo);
@@ -25,4 +25,5 @@ private:
 	RequestHandlerFactory& m_handlerFactory;
 	LoggedUser m_user;
 
+	std::map<SOCKET, IRequestHandler*>& m_clients;
 };

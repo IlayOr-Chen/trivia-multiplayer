@@ -8,14 +8,18 @@ class IRequestHandler;
 enum class RequestId
 {
 	LOGIN = 200,
-	SIGNUP = 100, 
+	SIGNUP = 150,
 	LOGOUT = 10,
 	GET_ROOMS = 20,
 	GET_PLAYERS_IN_ROOM = 30,
 	GET_HIGH_SCORE = 40,
 	GET_PERSONAL_STATS = 50,
 	JOIN_ROOM = 60,
-	CREATE_ROOM = 70
+	CREATE_ROOM = 70,
+	CLOSE_ROOM = 80,
+	START_GAME = 90,
+	GET_ROOM_STATE = 100,
+	LEAVE_ROOM = 110
 };
 
 struct LoginRequest

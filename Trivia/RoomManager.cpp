@@ -68,7 +68,7 @@ std::vector<std::string> Room::getAllUsers()
 }
 
 
-
+// return the new room id
 int RoomManager::createRoom(LoggedUser admin, RoomData metadata)
 {
     try 
@@ -82,7 +82,7 @@ int RoomManager::createRoom(LoggedUser admin, RoomData metadata)
         this->m_rooms.insert(std::pair<int, Room>(metadata.id, newRoom));
         this->currRoomId++;
 
-        return OK;
+        return metadata.id;
     }
     catch (const std::exception& e)
     {
@@ -95,9 +95,19 @@ int RoomManager::deleteRoom(int roomId)
 {
     try 
     {
+        Room& room = getRoom(roomId);
+        room.setRoomId(-1);
+
         auto it = m_rooms.find(roomId);
-        m_rooms.erase(it);
-        return OK;
+        if (it != m_rooms.end()) 
+        {
+            m_rooms.erase(it);
+            return OK;
+        }
+        else
+        {
+            return FAIL;
+        }
     }
     catch (const std::exception& e)
     {

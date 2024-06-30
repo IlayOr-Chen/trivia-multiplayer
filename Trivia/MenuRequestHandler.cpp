@@ -1,13 +1,13 @@
 #include "MenuRequestHandler.h"
 
-MenuRequestHandler::MenuRequestHandler(RequestHandlerFactory& factory, LoggedUser user) : m_handlerFactory(factory), m_user(user) {}
+MenuRequestHandler::MenuRequestHandler(RequestHandlerFactory& factory, LoggedUser user, std::map<SOCKET, IRequestHandler*>& clients) : m_handlerFactory(factory), m_user(user), m_clients(clients) {}
 
 bool MenuRequestHandler::isRequestRelevant(RequestInfo req)
 {
 	return req.id == RequestId::LOGOUT || req.id == RequestId::CREATE_ROOM || req.id == RequestId::JOIN_ROOM || req.id == RequestId::GET_ROOMS || req.id == RequestId::GET_PLAYERS_IN_ROOM || req.id == RequestId::GET_PERSONAL_STATS || req.id == RequestId::GET_HIGH_SCORE;
 }
 
-RequestResult MenuRequestHandler::handleRequest(RequestInfo req)
+RequestResult MenuRequestHandler::handleRequest(RequestInfo req, SOCKET socket)
 {
 	switch (req.id)
 	{
@@ -52,7 +52,7 @@ RequestResult MenuRequestHandler::logout(RequestInfo reqInfo)
 	res.status = LOGOUT_RESPONSE;
 
 	reqResult.response = JsonResponsePacketSerializer::serializeLogoutResponse(res);
-	reqResult.newHandler = this->m_handlerFactory.createLoginRequestHandler(); 
+	reqResult.newHandler = this->m_handlerFactory.createLoginRequestHandler(m_clients); 
 
 	return reqResult;
 }
@@ -109,9 +109,7 @@ RequestResult MenuRequestHandler::getPersonalStats(RequestInfo reqInfo)
 RequestResult MenuRequestHandler::getHighScore(RequestInfo reqInfo)
 {
 	RequestResult reqResult;
-	std::cout << "check1\n";
 	std::vector<std::string> stats = this->m_handlerFactory.getStatisticsManager().getHighScore();
-	std::cout << "check2\n";
 
 	GetHighScoreResponse res;
 	res.status = GET_HIGH_SCORE_RESPONSE;
@@ -128,7 +126,8 @@ RequestResult MenuRequestHandler::joinRoom(RequestInfo reqInfo)
 	RequestResult reqResult;
 
 	JoinRoomRequest req = JsonRequestPacketDeserializer::deserializeJoinRoomRequest(reqInfo.buffer); 
-	int code = this->m_handlerFactory.getRoomManager().getRoom(req.roomId).addUser(m_user); 
+	Room& room = this->m_handlerFactory.getRoomManager().getRoom(req.roomId);
+	int code = room.addUser(m_user); 
 
 	if (code == FAIL)
 	{
@@ -139,7 +138,7 @@ RequestResult MenuRequestHandler::joinRoom(RequestInfo reqInfo)
 	res.status = JOIN_ROOM_RESPONSE;
 
 	reqResult.response = JsonResponsePacketSerializer::serializeJoinRoomResponse(res);
-	reqResult.newHandler = this;
+	reqResult.newHandler = this->m_handlerFactory.createRoomMemberRequestHandler(m_user, room, m_clients);
 
 	return reqResult;
 }
@@ -158,18 +157,20 @@ RequestResult MenuRequestHandler::createRoom(RequestInfo reqInfo)
 	roomData.timePerQuestion = req.answerTimeout;
 	roomData.isActive = false; 
 
-	int code = this->m_handlerFactory.getRoomManager().createRoom(m_user, roomData); 
+	int roomId = this->m_handlerFactory.getRoomManager().createRoom(m_user, roomData); 
 
-	if (code == FAIL)
+	if (roomId == FAIL)
 	{
 		return errorResult("CreateRoom failed", reqResult);
 	}
+
+	Room& room = this->m_handlerFactory.getRoomManager().getRoom(roomId);
 
 	CreateRoomResponse res;
 	res.status = CREATE_ROOM_RESPONSE;
 
 	reqResult.response = JsonResponsePacketSerializer::serializeCreateRoomResponse(res);
-	reqResult.newHandler = this; 
+	reqResult.newHandler = this->m_handlerFactory.createRoomAdminRequestHandler(m_user, room, m_clients);
 
 	return reqResult;
 }
