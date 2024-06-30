@@ -41,7 +41,9 @@ namespace TriviaClient
                 int code = JsonResponseDeserializer.bitsToInt(data.Substring(0, 8));
 
                 if (code == (int)Responses.ERROR)
+                {
                     errorMsg.Content = "Username is already exists";
+                }
                 else
                 {
                     btnBack_Click(sender, e);

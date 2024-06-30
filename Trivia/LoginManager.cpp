@@ -30,14 +30,14 @@ int LoginManager::signup(std::string username, std::string password, std::string
 	}
 }
 
-int LoginManager::login(std::string username, std::string password)
+int LoginManager::login(std::string username, std::string password, SOCKET socket)
 {
 	try {
 		if (m_database->doesUserExists(username)) 
 		{
 			if (m_database->doesPasswordMatch(username, password)) 
 			{
-				LoggedUser user(username);
+				LoggedUser user(username, socket);
 				m_loggedUsers.push_back(user);
 				return OK;
 			}
@@ -54,11 +54,13 @@ int LoginManager::logout(std::string username)
 {
 	try 
 	{
-		auto it = std::find(m_loggedUsers.begin(), m_loggedUsers.end(), LoggedUser(username));
-		if (it != m_loggedUsers.end()) 
+		for (auto it = m_loggedUsers.begin(); it != this->m_loggedUsers.end(); ++it) // search the user in the vector of users
 		{
-			m_loggedUsers.erase(it);
-			return OK;
+			if (it->getUserName() == username)
+			{
+				m_loggedUsers.erase(it);
+				return OK;
+			}
 		}
 		return FAIL;
 	}

@@ -109,7 +109,7 @@ void Communicator::handleNewClient(SOCKET clientSocket)
 				// check if the client isn't in the map, if so, create a new instance of LoginRequestHandler
 				if (m_clients.find(clientSocket) == m_clients.end())
 				{
-					m_clients[clientSocket] = (IRequestHandler*) new LoginRequestHandler(this->m_handlerFactory);
+					m_clients[clientSocket] = (IRequestHandler*) new LoginRequestHandler(this->m_handlerFactory, m_clients);
 				}
 
 				IRequestHandler* client = m_clients[clientSocket];
@@ -117,7 +117,7 @@ void Communicator::handleNewClient(SOCKET clientSocket)
 				// check if the request is relevant - a Login or a SignUp request.
 				if (client->isRequestRelevant(reqInfo))
 				{
-					RequestResult reqResult = client->handleRequest(reqInfo);
+					RequestResult reqResult = client->handleRequest(reqInfo, clientSocket);
 					std::vector<unsigned char> response = reqResult.response;
 					m_clients[clientSocket] = reqResult.newHandler;
 					

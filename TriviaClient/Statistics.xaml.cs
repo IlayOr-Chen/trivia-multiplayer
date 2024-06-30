@@ -29,12 +29,16 @@ namespace TriviaClient
 
             GetPersonalStatsResponse res = JsonResponseDeserializer.DeserializeGetPersonalStatsResponse(data);
 
-            if (res.statistics.Count == 4)
+            if (res != null && res.statistics != null && res.statistics.Count == 4)
             {
                 gamesNum.Content = "Number of games - " + res.statistics[3];
                 rightAnswersNum.Content = "Number of total answers - " + res.statistics[2];
                 wrongAnswersNum.Content = "Number of right answers - " + res.statistics[1];
                 avgTimeForQuestion.Content = "Average time for answer - " + double.Parse(res.statistics[0]).ToString("F2");
+            }
+            else
+            {
+                MessageBox.Show("Error occurred");
             }
         }
         private void btnBack_Click(object sender, RoutedEventArgs e)

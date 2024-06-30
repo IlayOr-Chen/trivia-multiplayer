@@ -16,7 +16,7 @@ struct RoomData
 	unsigned int maxPlayers;
 	unsigned int numOfQuestionsInGame;
 	unsigned int timePerQuestion;
-	unsigned int isActive;
+	bool isActive;
 
 } typedef RoomData;
 
@@ -32,17 +32,36 @@ public:
 	int removeUser(LoggedUser user);
 	std::vector<std::string> getAllUsers();
 
-	unsigned int getActive() 
+	std::vector<LoggedUser> getLoggedUsers() const
+	{
+		return m_users;
+	}
+
+	unsigned int getActive()  const
 	{
 		return m_metadata.isActive;
 	}
 
-	std::string getName() 
+	void setActive(const bool active)
+	{
+		m_metadata.isActive = active;
+	}
+
+	std::string getName() const
 	{
 		return m_metadata.name;
 	}
 
-	RoomData getMetadataStats()
+	void setRoomId(unsigned int roomId)
+	{
+		m_metadata.id = roomId;
+	}
+	unsigned int getRoomId()
+	{
+		return m_metadata.id;
+	}
+
+	RoomData getMetadataStats() const
 	{
 		return m_metadata;
 	}

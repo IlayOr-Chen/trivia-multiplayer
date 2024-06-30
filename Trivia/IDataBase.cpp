@@ -2,17 +2,25 @@
 
 int existsCallback(void* data, int argc, char** argv, char** azColName)
 {
-    *static_cast<int*>(data) = (argc != 0) ? OK : FAIL;
+    if (argc != 0) 
+    {
+        *static_cast<int*>(data) = OK;
+    }
+    else 
+    {
+        *static_cast<int*>(data) = FAIL;
+    }
+
     return 0;
 }
 
 int getHighScoreCallback(void* data, int argc, char** argv, char** azColName)
 {
-    const int UNAME_INX = 0, SCORE_INX = 1;
+    const int USERNAME_INX = 0, SCORE_INX = 1;
 
     if (argc == 2)
     {
-        static_cast<std::vector<std::string>*>(data)->push_back(argv[UNAME_INX]);
+        static_cast<std::vector<std::string>*>(data)->push_back(argv[USERNAME_INX]);
         static_cast<std::vector<std::string>*>(data)->push_back(argv[SCORE_INX]);
     }
 
@@ -63,13 +71,14 @@ int SqliteDatabase::doesUserExists(const std::string& username)
 {
 	int ans = FAIL;
 
-	std::string userGetQuery = "SELECT * FROM USERS WHERE USERNAME = \"" + username + "\";";
-	int res = sqlite3_exec(db, userGetQuery.c_str(), existsCallback, &ans, nullptr);
+	std::string doesUserExists = "SELECT * FROM USERS WHERE USERNAME = \"" + username + "\";";
+	int res = sqlite3_exec(db, doesUserExists.c_str(), existsCallback, &ans, nullptr);
+
 	if (res != SQLITE_OK)
 	{
-		std::cerr << "ERROR doesUserExist" << std::endl;
 		ans = DB_ERROR;
 	}
+
 	return ans;
 }
 
@@ -77,13 +86,14 @@ int SqliteDatabase::doesPasswordMatch(const std::string& username, const std::st
 {
 	int ans = FAIL;
 	
-	std::string checkPasswordQuery = "SELECT * FROM USERS WHERE USERNAME = \"" + username + "\" AND PASSWORD = \"" + password + "\";";
-	int res = sqlite3_exec(db, checkPasswordQuery.c_str(), existsCallback, &ans, nullptr);
+	std::string doesPasswordMatchSQL = "SELECT * FROM USERS WHERE USERNAME = \"" + username + "\" AND PASSWORD = \"" + password + "\";";
+	int res = sqlite3_exec(db, doesPasswordMatchSQL.c_str(), existsCallback, &ans, nullptr);
+
 	if (res != SQLITE_OK)
 	{
-		std::cerr << "ERROR doesPasswordMatch" << std::endl;
 		ans = DB_ERROR;
 	}
+
 	return ans;
 }
 
@@ -180,9 +190,8 @@ std::vector<std::string> SqliteDatabase::getHighScore()
 {
     std::vector<std::string> scores;
     std::string statement = "SELECT UNAME, SCORE FROM STATISTIC ORDER BY SCORE DESC LIMIT 3;";
-    std::cout << "test";
     int res = sqlite3_exec(db, statement.c_str(), getHighScoreCallback, &scores, nullptr);
-    std::cout << res;
+    
     if (res != SQLITE_OK)
     {
         return std::vector<std::string>();

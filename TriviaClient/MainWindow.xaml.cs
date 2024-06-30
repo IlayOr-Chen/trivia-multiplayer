@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
@@ -26,14 +27,18 @@ namespace TriviaClient
     {
         ERROR = 250,
         LOGIN = 201,
-        SIGNUP = 101,
+        SIGNUP = 151,
         LOGOUT = 11,
         GET_ROOMS = 21,
         GET_PLAYERS_IN_ROOM = 31,
         GET_HIGH_SCORE = 41,
         GET_PERSONAL_STATS = 51,
         JOIN_ROOM = 61,
-        CREATE_ROOM = 71
+        CREATE_ROOM = 71,
+        CLOSE_ROOM = 81,
+        START_GAME = 91,
+        GET_ROOM_STATE = 101,
+        LEAVE_ROOM = 111
     }
 
     public class Communicator : BackgroundWorker
@@ -99,12 +104,55 @@ namespace TriviaClient
                     MessageBox.Show("There was an error with the connection with the server");
                 }
 
-                return System.Text.Encoding.UTF8.GetString(buffer, 0, bytesRead);
+                string receivedData = System.Text.Encoding.UTF8.GetString(buffer, 0, bytesRead);
+
+                return receivedData;
             }
             catch (Exception ex)
             {
                 MessageBox.Show("Error communicating with server: " + ex.Message);
                 return "";
+            }
+        }
+        public string ReceiveResponse()
+        {
+            try
+            {
+                byte[] buffer = new byte[4096];
+
+                background_worker.clientStream.ReadTimeout = 200;
+
+                int bytesRead = background_worker.clientStream.Read(buffer, 0, 4096);
+
+                if (bytesRead == 0)
+                {
+                    return "";
+                }
+
+                return System.Text.Encoding.UTF8.GetString(buffer, 0, bytesRead);
+            }
+            catch (IOException)
+            {
+                // Timeout occurred while waiting for server response
+                return "";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error receiving a message from server: " + ex.Message);
+                return "";
+            }
+        }
+        public void SendRequest(string req)
+        {
+            try
+            {
+                byte[] buffer = new ASCIIEncoding().GetBytes(req);
+                background_worker.clientStream.Write(buffer, 0, buffer.Length);
+                background_worker.clientStream.Flush();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Error sending a message to server: " + ex.Message);
             }
         }
 

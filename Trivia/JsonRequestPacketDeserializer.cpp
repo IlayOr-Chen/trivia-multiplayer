@@ -16,7 +16,7 @@ std::string JsonRequestPacketDeserializer::deserializePacket(const std::string& 
     return result;
 }
 
-LoginRequest JsonRequestPacketDeserializer::deserializeLoginRequest(std::vector<unsigned char> Buffer)
+LoginRequest JsonRequestPacketDeserializer::deserializeLoginRequest(const std::vector<unsigned char>& Buffer)
 {
     int i = 0;
     LoginRequest req;
@@ -36,7 +36,7 @@ LoginRequest JsonRequestPacketDeserializer::deserializeLoginRequest(std::vector<
     return req;
 }
 
-SignUpRequest JsonRequestPacketDeserializer::deserializeSignupRequest(std::vector<unsigned char> Buffer)
+SignUpRequest JsonRequestPacketDeserializer::deserializeSignupRequest(const std::vector<unsigned char>& Buffer)
 {
     int i = 0;
     SignUpRequest req;
@@ -57,7 +57,7 @@ SignUpRequest JsonRequestPacketDeserializer::deserializeSignupRequest(std::vecto
     return req;
 }
 
-GetPlayersInRoomRequest JsonRequestPacketDeserializer::deserializeGetPlayersRequest(std::vector<unsigned char> Buffer)
+GetPlayersInRoomRequest JsonRequestPacketDeserializer::deserializeGetPlayersRequest(const std::vector<unsigned char>& Buffer)
 {
     int i = 0;
     GetPlayersInRoomRequest req;
@@ -76,7 +76,7 @@ GetPlayersInRoomRequest JsonRequestPacketDeserializer::deserializeGetPlayersRequ
     return req;
 }
 
-JoinRoomRequest JsonRequestPacketDeserializer::deserializeJoinRoomRequest(std::vector<unsigned char> Buffer)
+JoinRoomRequest JsonRequestPacketDeserializer::deserializeJoinRoomRequest(const std::vector<unsigned char>& Buffer)
 {
     int i = 0;
     JoinRoomRequest req;
@@ -95,7 +95,7 @@ JoinRoomRequest JsonRequestPacketDeserializer::deserializeJoinRoomRequest(std::v
     return req;
 }
 
-CreateRoomRequest JsonRequestPacketDeserializer::deserializeCreateRoomRequest(std::vector<unsigned char> Buffer)
+CreateRoomRequest JsonRequestPacketDeserializer::deserializeCreateRoomRequest(const std::vector<unsigned char>& Buffer)
 {
     int i = 0;
     CreateRoomRequest req;

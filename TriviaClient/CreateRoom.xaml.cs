@@ -57,7 +57,7 @@ namespace TriviaClient
                 }
                 else
                 {
-                    Room room = new Room(req.roomName, req.maxUsers, req.questionCount, req.answerTimeout, true, loggedUsername);
+                    Room room = new Room(loggedUsername, true);
                     room.Show();
                     this.Close();
                 }
