@@ -136,3 +136,72 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeLeaveRoomRespo
     json j = { { "status", res.status } };
     return buildPacket(LEAVE_ROOM_RESPONSE, j.dump());
 }
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeLeaveGameResponse(const LeaveGameResponse& res)
+{
+    json j = { { "status", res.status } };
+    return buildPacket(LEAVE_GAME_RESPONSE, j.dump());
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetQuestionResponse(const GetQuestionResponse& res)
+{
+    json answersJson = json::object();
+    for (const auto& entry : res.answers)
+    {
+        answersJson[std::to_string(entry.first)] = entry.second;
+    }
+
+    json j = {
+        { "status", res.status },
+        { "question", res.question },
+        { "answers", answersJson }
+    };
+    return buildPacket(GET_QUESTION_RESPONSE, j.dump());
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeSubmitAnswerResponse(const SubmitAnswerResponse& res)
+{
+    json j = {
+        { "status", res.status },
+        { "correctAnswerId", res.correctAnswerId }
+    };
+    return buildPacket(SUBMIT_ANSWER_RESPONSE, j.dump());
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetGameResultsResponse(const GetGameResultsResponse& res)
+{
+    json resultsJson = json::array();
+    for (const PlayerResults& row : res.results)
+    {
+        resultsJson.push_back({
+            { "username", row.username },
+            { "correctAnswerCount", row.correctAnswerCount },
+            { "wrongAnswerCount", row.wrongAnswerCount },
+            { "averageAnswerTime", row.averageAnswerTime },
+            { "score", row.score }
+        });
+    }
+
+    json j = {
+        { "status", res.status },
+        { "results", resultsJson }
+    };
+    return buildPacket(GET_GAME_RESULTS_RESPONSE, j.dump());
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeAddQuestionResponse(const AddQuestionResponse& res)
+{
+    json j = { { "status", res.status } };
+    return buildPacket(ADD_QUESTION_RESPONSE, j.dump());
+}
+
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeJoinHeadToHeadResponse(const JoinHeadToHeadResponse& res)
+{
+    json j = {
+        { "status", res.status },
+        { "roomId", res.roomId },
+        { "isAdmin", res.isAdmin },
+        { "isMatched", res.isMatched }
+    };
+    return buildPacket(JOIN_HEAD_TO_HEAD_RESPONSE, j.dump());
+}

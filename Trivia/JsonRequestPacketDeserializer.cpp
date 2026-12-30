@@ -60,3 +60,25 @@ CreateRoomRequest JsonRequestPacketDeserializer::deserializeCreateRoomRequest(co
     req.answerTimeout = j.at("answerTimeout").get<unsigned int>();
     return req;
 }
+
+SubmitAnswerRequest JsonRequestPacketDeserializer::deserializeSubmitAnswerRequest(const std::vector<unsigned char>& buffer)
+{
+    const json j = parseJson(buffer);
+
+    SubmitAnswerRequest req;
+    req.answerId = j.at("answerId").get<unsigned int>();
+    return req;
+}
+
+AddQuestionRequest JsonRequestPacketDeserializer::deserializeAddQuestionRequest(const std::vector<unsigned char>& buffer)
+{
+    const json j = parseJson(buffer);
+
+    AddQuestionRequest req;
+    req.question = j.at("question").get<std::string>();
+    req.correctAnswer = j.at("correctAnswer").get<std::string>();
+    req.wrongAnswer1 = j.at("wrongAnswer1").get<std::string>();
+    req.wrongAnswer2 = j.at("wrongAnswer2").get<std::string>();
+    req.wrongAnswer3 = j.at("wrongAnswer3").get<std::string>();
+    return req;
+}

@@ -1,44 +1,58 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 
 namespace TriviaClient
 {
     /// <summary>
-    /// Interaction logic for HighScores.xaml
+    /// Window displaying the top 5 global trivia players ordered by cumulative score.
     /// </summary>
     public partial class HighScores : Window
     {
         public HighScores(string loggedUsername)
         {
             InitializeComponent();
-            showLoggedUser.Content = loggedUsername;
+            ShowLoggedUser.Text = $"Player: {loggedUsername}";
+            LoadHighScores();
+        }
 
-            string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeGetHighScoreRequest());
-
-            GetHighScoreResponse res = JsonResponseDeserializer.DeserializeGetHighScoreResponse(data);
-
-            if (res.statistics.Count == 6)
+        private void LoadHighScores()
+        {
+            try
             {
-                username1.Content = res.statistics[0] + " - " + res.statistics[1];
-                username2.Content = res.statistics[2] + " - " + res.statistics[3];
-                username3.Content = res.statistics[4] + " - " + res.statistics[5];
+                ServerPacket packet = NetworkClient.Instance.SendAndReceive(RequestCode.GetHighScore);
+                if (packet.Code == ResponseCode.Error)
+                {
+                    ErrorResponse err = JsonResponseDeserializer.Deserialize<ErrorResponse>(packet.Payload);
+                    MessageBox.Show(err.message, "Leaderboard Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                GetHighScoreResponse res = JsonResponseDeserializer.Deserialize<GetHighScoreResponse>(packet.Payload);
+                var entries = new List<string>();
+
+                // Server sends alternating pairs: [username, score, username, score, ...]
+                for (int i = 0; i + 1 < res.statistics.Count; i += 2)
+                {
+                    int rank = (i / 2) + 1;
+                    string username = res.statistics[i];
+                    string score = res.statistics[i + 1];
+                    entries.Add($"#{rank}   {username,-18}   {score} pts");
+                }
+
+                ScoresListBox.ItemsSource = entries;
+                EmptyScoresText.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Could not load high scores: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
-        private void btnBack_Click(object sender, RoutedEventArgs e)
+
+        private void BtnBack_Click(object sender, RoutedEventArgs e)
         {
-            (Application.Current.MainWindow as MainWindow).Show();
-            this.Close();
+            Application.Current.MainWindow?.Show();
+            Close();
         }
     }
 }

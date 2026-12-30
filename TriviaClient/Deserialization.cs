@@ -1,200 +1,136 @@
-﻿using Newtonsoft.Json;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
+using Newtonsoft.Json;
 
 namespace TriviaClient
 {
-    internal class RoomData
+    /// <summary>Room metadata returned by the server.</summary>
+    public sealed class RoomData
     {
         public int id { get; set; }
-        public string name { get; set; }
+        public string name { get; set; } = string.Empty;
         public int maxPlayers { get; set; }
         public int numOfQuestionsInGame { get; set; }
         public int timePerQuestion { get; set; }
         public int isActive { get; set; }
+
+        /// <summary>Formatted single-line summary for room list display.</summary>
+        public string DisplayLabel =>
+            $"{name}   |   Max: {maxPlayers} players   |   {numOfQuestionsInGame} Qs ({timePerQuestion}s)";
     }
-    internal class LoginResponse
+
+    /// <summary>Generic status-only response returned by action endpoints.</summary>
+    public sealed class StatusResponse
     {
         public int status { get; set; }
     }
 
-    internal class SignUpResponse
+    /// <summary>Error response returned when a server operation fails.</summary>
+    public sealed class ErrorResponse
     {
-        public int status { get; set; }
+        public string message { get; set; } = "An unexpected error occurred.";
     }
 
-    internal class ErrorResponse
-    {
-        public string message { get; set; }
-    }
-
-    internal class LogoutResponse
+    /// <summary>Response listing open public rooms.</summary>
+    public sealed class GetRoomsResponse
     {
         public int status { get; set; }
+        public List<RoomData> rooms { get; set; } = new List<RoomData>();
     }
 
-    internal class GetRoomsResponse
+    /// <summary>Response listing players currently in a room.</summary>
+    public sealed class GetPlayersInRoomResponse
     {
         public int status { get; set; }
-        public List<RoomData> rooms { get; set; }
-
+        public List<string> players { get; set; } = new List<string>();
     }
 
-    internal class GetPlayersInRoomResponse
+    /// <summary>Response carrying alternating username/score leaderboard entries.</summary>
+    public sealed class GetHighScoreResponse
     {
         public int status { get; set; }
-        public List<string> players { get; set; }
+        public List<string> statistics { get; set; } = new List<string>();
     }
 
-    internal class GetHighScoreResponse
+    /// <summary>Response carrying personal statistics strings.</summary>
+    public sealed class GetPersonalStatsResponse
     {
         public int status { get; set; }
-        public List<string> statistics { get; set; }
+        public List<string> statistics { get; set; } = new List<string>();
     }
 
-    internal class GetPersonalStatsResponse
+    /// <summary>Response describing live room lobby state.</summary>
+    public sealed class GetRoomStateResponse
     {
         public int status { get; set; }
-        public List<string> statistics { get; set; }
-    }
-
-    internal class JoinRoomResponse
-    {
-        public int status { get; set; }
-    }
-
-    internal class CreateRoomResponse
-    {
-        public int status { get; set; }
-    }
-
-    internal class CloseRoomResponse
-    {
-        public int status { get; set; }
-    }
-
-    internal class StartGameResponse
-    {
-        public int status { get; set; }
-    }
-
-    internal class GetRoomStateResponse
-    {
-        public int status { get; set; }
-        public string roomName { get; set; }
+        public string roomName { get; set; } = string.Empty;
         public bool hasGameBegun { get; set; }
-        public List<string> players { get; set; }
+        public List<string> players { get; set; } = new List<string>();
         public int maxPlayers { get; set; }
         public int questionCount { get; set; }
-        public int answerTimeout {  get; set; }
+        public int answerTimeout { get; set; }
     }
 
-    internal class LeaveRoomResponse
+    /// <summary>Response carrying a trivia question and its shuffled answer choices (v4.0.0).</summary>
+    public sealed class GetQuestionResponse
     {
         public int status { get; set; }
+        public string question { get; set; } = string.Empty;
+        public Dictionary<string, string> answers { get; set; } = new Dictionary<string, string>();
     }
 
-    internal class JsonResponseDeserializer
+    /// <summary>Response confirming answer submission and revealing the correct answer ID (v4.0.0).</summary>
+    public sealed class SubmitAnswerResponse
     {
-        public const int CODE_BYTES = 1;
-        public const int BYTES_LENGTH = 4;
-        public const int NUM_OF_BITS = 8;
+        public int status { get; set; }
+        public int correctAnswerId { get; set; }
+    }
 
-        public static int bitsToInt(string bits)
+    /// <summary>Per-player final match result row (v4.0.0).</summary>
+    public sealed class PlayerResultRow
+    {
+        public string username { get; set; } = string.Empty;
+        public int correctAnswerCount { get; set; }
+        public int wrongAnswerCount { get; set; }
+        public float averageAnswerTime { get; set; }
+        public int score { get; set; }
+
+        /// <summary>Formatted summary line for the end-of-game leaderboard.</summary>
+        public string SummaryText =>
+            $"{username,-16} | Correct: {correctAnswerCount} | Wrong: {wrongAnswerCount} | Avg: {averageAnswerTime:F2}s | Score: {score}";
+    }
+
+    /// <summary>Response containing ranked game results once all players complete the match (v4.0.0).</summary>
+    public sealed class GetGameResultsResponse
+    {
+        public int status { get; set; }
+        public List<PlayerResultRow> results { get; set; } = new List<PlayerResultRow>();
+    }
+
+    /// <summary>Response returned when joining 1v1 Head-to-Head matchmaking (v4.0.1).</summary>
+    public sealed class JoinHeadToHeadResponse
+    {
+        public int status { get; set; }
+        public int roomId { get; set; }
+        public bool isAdmin { get; set; }
+        public bool isMatched { get; set; }
+    }
+
+    /// <summary>
+    /// Helper class deserializing JSON server responses into typed models safely.
+    /// </summary>
+    public static class JsonResponseDeserializer
+    {
+        /// <summary>Deserializes a JSON string into type <typeparamref name="T"/>, never returning null.</summary>
+        /// <param name="jsonPayload">UTF-8 JSON payload received from the server.</param>
+        /// <returns>Deserialized instance or a default-constructed instance if empty.</returns>
+        public static T Deserialize<T>(string jsonPayload) where T : new()
         {
-            int result = 0;
-
-            foreach (char bit in bits)
+            if (string.IsNullOrWhiteSpace(jsonPayload))
             {
-                result = (result << 1) | (bit - '0');
+                return new T();
             }
 
-            return result;
-        }
-        public static string deserializePacket(string buffer)
-        {
-            string result = "";
-
-            for (int i = 0; i < buffer.Length; i += NUM_OF_BITS)
-            {
-                string byte_str = buffer.Substring(i, NUM_OF_BITS);
-                int byte_value = Convert.ToInt32(byte_str, 2);
-                result += (char)byte_value;
-            }
-
-            return result;
-        }
-
-        public static LoginResponse DeserializeLoginResponse(string buffer)
-        {
-            return JsonConvert.DeserializeObject<LoginResponse>(deserializePacket(buffer.Substring(40)));
-        }
-
-        public static SignUpResponse DeserializeSignupResponse(string buffer)
-        {
-            return JsonConvert.DeserializeObject<SignUpResponse>(deserializePacket(buffer.Substring(40)));
-        }
-
-        public static ErrorResponse DeserializeErrorResponse(string buffer)
-        {
-            return JsonConvert.DeserializeObject<ErrorResponse>(deserializePacket(buffer.Substring(40)));
-        }
-
-        public static LogoutResponse DeserializeLogoutResponse(string buffer)
-        {
-            return JsonConvert.DeserializeObject<LogoutResponse>(deserializePacket(buffer.Substring(40)));
-        }
-
-        public static GetRoomsResponse DeserializeGetRoomsResponse(string buffer)
-        {
-            return JsonConvert.DeserializeObject<GetRoomsResponse>(deserializePacket(buffer.Substring(40)));
-        }
-
-        public static GetPlayersInRoomResponse DeserializeGetPlayersInRoomResponse(string buffer)
-        {
-            return JsonConvert.DeserializeObject<GetPlayersInRoomResponse>(deserializePacket(buffer.Substring(40)));
-        }
-
-        public static GetHighScoreResponse DeserializeGetHighScoreResponse(string buffer)
-        {
-            return JsonConvert.DeserializeObject<GetHighScoreResponse>(deserializePacket(buffer.Substring(40)));
-        }
-
-        public static GetPersonalStatsResponse DeserializeGetPersonalStatsResponse(string buffer)
-        {
-            return JsonConvert.DeserializeObject<GetPersonalStatsResponse>(deserializePacket(buffer.Substring(40)));
-        }
-        public static JoinRoomResponse DeserializeJoinRoomResponse(string buffer)
-        {
-            return JsonConvert.DeserializeObject<JoinRoomResponse>(deserializePacket(buffer.Substring(40)));
-        }
-
-        public static CreateRoomResponse DeserializeCreateRoomResponse(string buffer)
-        {
-            return JsonConvert.DeserializeObject<CreateRoomResponse>(deserializePacket(buffer.Substring(40)));
-        }
-
-        public static CloseRoomResponse DeserializeCloseRoomResponse(string buffer)
-        {
-            return JsonConvert.DeserializeObject<CloseRoomResponse>(deserializePacket(buffer.Substring(40)));
-        }
-
-        public static StartGameResponse DeserializeStartGameResponse(string buffer)
-        {
-            return JsonConvert.DeserializeObject<StartGameResponse>(deserializePacket(buffer.Substring(40)));
-        }
-
-        public static GetRoomStateResponse DeserializeGetRoomStateResponse(string buffer)
-        {
-            return JsonConvert.DeserializeObject<GetRoomStateResponse>(deserializePacket(buffer.Substring(40)));
-        }
-
-        public static LeaveRoomResponse DeserializeLeaveRoomResponse(string buffer)
-        {
-            return JsonConvert.DeserializeObject<LeaveRoomResponse>(deserializePacket(buffer.Substring(40)));
+            return JsonConvert.DeserializeObject<T>(jsonPayload) ?? new T();
         }
     }
 }

@@ -1,14 +1,87 @@
 ﻿<Window x:Class="TriviaClient.Game"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:TriviaClient"
-        mc:Ignorable="d"
-        Title="Trivia" Height="500" Width="700"
-        WindowStartupLocation="CenterScreen">
-    <Grid>
-        <Button Name="btnExit" Click="btnExit_Click" Content="Exit" FontSize="20" HorizontalAlignment="Left" Margin="574,41,0,0" VerticalAlignment="Top" Height="36" Width="71" Foreground="Black" Background="Red" FontFamily="Impact" BorderBrush="White"/>
+        Title="Trivia Match" Height="600" Width="760"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanMinimize">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
+        <!-- HUD Bar -->
+        <Grid Grid.Row="0" Margin="0,0,0,18">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="PlayerNameText" FontSize="14" FontWeight="SemiBold" Foreground="#60A5FA" Margin="0,0,18,0"/>
+                <TextBlock x:Name="RemainingQuestionsText" Text="Remaining: 0" FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,18,0"/>
+                <TextBlock x:Name="CorrectCountText" Text="Correct: 0" FontSize="14" Foreground="#34D399" FontWeight="SemiBold"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Border x:Name="TimerBadge" Background="#1E293B" CornerRadius="6" Padding="12,6" Margin="0,0,12,0" BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1">
+                    <TextBlock x:Name="TimerText" Text="15s" FontSize="16" FontWeight="Bold" Foreground="#FBBF24"/>
+                </Border>
+                <Button x:Name="BtnLeaveGame" Content="Leave Game" Style="{StaticResource DangerButton}" Padding="12,6" Click="BtnLeaveGame_Click"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Active Gameplay View -->
+        <Border x:Name="QuestionPanel" Grid.Row="1" Background="{StaticResource SurfaceBrush}" CornerRadius="10" Padding="24" BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock x:Name="QuestionText" Grid.Row="0" Text="Loading question..." FontSize="22" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,28"/>
+
+                <UniformGrid Grid.Row="1" Columns="2" Rows="2" VerticalAlignment="Center">
+                    <Button x:Name="BtnAnswer1" Tag="1" MinHeight="82" Margin="8" FontSize="15" Click="AnswerButton_Click"/>
+                    <Button x:Name="BtnAnswer2" Tag="2" MinHeight="82" Margin="8" FontSize="15" Click="AnswerButton_Click"/>
+                    <Button x:Name="BtnAnswer3" Tag="3" MinHeight="82" Margin="8" FontSize="15" Click="AnswerButton_Click"/>
+                    <Button x:Name="BtnAnswer4" Tag="4" MinHeight="82" Margin="8" FontSize="15" Click="AnswerButton_Click"/>
+                </UniformGrid>
+
+                <TextBlock x:Name="FeedbackText" Grid.Row="2" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,0" MinHeight="22"/>
+            </Grid>
+        </Border>
+
+        <!-- Waiting For Peers Panel -->
+        <Border x:Name="WaitingPanel" Grid.Row="1" Background="{StaticResource SurfaceBrush}" CornerRadius="10" Padding="28" BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1" Visibility="Collapsed">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock Text="All Questions Completed" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+                <TextBlock Text="Waiting for other players to finish the match..." FontSize="15" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Game Results Leaderboard Panel -->
+        <Border x:Name="ResultsPanel" Grid.Row="1" Background="{StaticResource SurfaceBrush}" CornerRadius="10" Padding="24" BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1" Visibility="Collapsed">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Text="Match Results" FontSize="26" FontWeight="Bold" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="WinnerBannerText" Grid.Row="1" FontSize="18" FontWeight="SemiBold" Foreground="#34D399" HorizontalAlignment="Center" Margin="0,8,0,16"/>
+
+                <ListBox x:Name="ResultsListBox" Grid.Row="2" FontFamily="Consolas" FontSize="14">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding SummaryText}" Padding="6,5"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <Button Grid.Row="3" x:Name="BtnBackToMenu" Content="Return to Main Menu" Width="220" Height="42" Margin="0,16,0,0" HorizontalAlignment="Center" Click="BtnBackToMenu_Click"/>
+            </Grid>
+        </Border>
+
+        <!-- Footer -->
+        <TextBlock x:Name="StatusFooterText" Grid.Row="2" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,12,0,0"/>
     </Grid>
 </Window>

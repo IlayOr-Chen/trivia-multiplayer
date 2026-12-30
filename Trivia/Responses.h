@@ -1,8 +1,10 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
+#include "Game.h"
 #include "RoomManager.h"
 
 /**
@@ -154,4 +156,59 @@ struct GetRoomStateResponse
 struct LeaveRoomResponse
 {
     unsigned int status = 0;
+};
+
+/**
+ * @brief Response payload for leaving an active game (v4.0.0).
+ */
+struct LeaveGameResponse
+{
+    unsigned int status = 0;
+};
+
+/**
+ * @brief Response payload carrying the next trivia question and shuffled answers (v4.0.0).
+ */
+struct GetQuestionResponse
+{
+    unsigned int status = 0;
+    std::string question;
+    std::map<unsigned int, std::string> answers;
+};
+
+/**
+ * @brief Response payload confirming an answer submission and revealing the correct answer ID (v4.0.0).
+ */
+struct SubmitAnswerResponse
+{
+    unsigned int status = 0;
+    unsigned int correctAnswerId = 0;
+};
+
+/**
+ * @brief Response payload carrying ranked final game results once all players finish (v4.0.0).
+ */
+struct GetGameResultsResponse
+{
+    unsigned int status = 0;
+    std::vector<PlayerResults> results;
+};
+
+/**
+ * @brief Response payload for adding a new custom question to the database (v4.0.1 bonus).
+ */
+struct AddQuestionResponse
+{
+    unsigned int status = 0;
+};
+
+/**
+ * @brief Response payload for entering Head-to-Head 1v1 matchmaking (v4.0.1 bonus).
+ */
+struct JoinHeadToHeadResponse
+{
+    unsigned int status = 0;
+    unsigned int roomId = 0;
+    bool isAdmin = false;
+    bool isMatched = false;
 };

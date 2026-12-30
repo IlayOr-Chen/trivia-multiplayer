@@ -41,6 +41,18 @@ RequestResult BaseRoomRequestHandler::getRoomState(const RequestInfo& /*reqInfo*
     res.answerTimeout = metadata.timePerQuestion;
 
     reqResult.response = JsonResponsePacketSerializer::serializeGetRoomStateResponse(res);
+
+    // If the admin started the match, transition polling room members directly into GameRequestHandler.
+    if (metadata.isActive)
+    {
+        auto game = m_handlerFactory.getGameManager().getGame(m_roomId);
+        if (game)
+        {
+            reqResult.newHandler = m_handlerFactory.createGameRequestHandler(m_user, std::move(game));
+            return reqResult;
+        }
+    }
+
     reqResult.newHandler = this;
     return reqResult;
 }

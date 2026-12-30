@@ -1,197 +1,161 @@
-﻿using Newtonsoft.Json.Linq;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
+﻿using System;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using System.Windows.Threading;
-
 
 namespace TriviaClient
 {
     /// <summary>
-    /// Interaction logic for Room.xaml
+    /// Waiting lobby window supporting live 3-second polling for player updates,
+    /// room closure notifications, and synchronized match startup.
     /// </summary>
     public partial class Room : Window
     {
-        private bool isAdmin = false;
-        private bool roomClosed = false;
-        private bool update = true;
-        private Thread listeningT;
-        private Thread updatePlayersT;
-        private Object thisLock = new Object();
-        private readonly object lockObj = new object();
+        private readonly string _loggedUsername;
+        private readonly bool _isAdmin;
+        private readonly DispatcherTimer _pollTimer;
+        private int _questionCount = 5;
+        private int _answerTimeout = 15;
 
         public Room(string loggedUsername, bool isAdmin)
         {
             InitializeComponent();
-            showLoggedUser.Content = loggedUsername;
-            this.isAdmin = isAdmin;
+            _loggedUsername = loggedUsername;
+            _isAdmin = isAdmin;
+            ShowLoggedUser.Text = $"Player: {loggedUsername}";
 
-            string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeGetRoomStateRequest());
-            GetRoomStateResponse roomState = JsonResponseDeserializer.DeserializeGetRoomStateResponse(data);
+            AdminButtonsPanel.Visibility = isAdmin ? Visibility.Visible : Visibility.Collapsed;
+            BtnLeaveRoom.Visibility = isAdmin ? Visibility.Collapsed : Visibility.Visible;
 
-            LoadRoomData(roomState.roomName, roomState.maxPlayers, roomState.questionCount, roomState.answerTimeout);
+            _pollTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(ProtocolConstants.LobbyRefreshIntervalMs)
+            };
+            _pollTimer.Tick += (_, _) => PollRoomState();
+            Closed += (_, _) => _pollTimer.Stop();
 
-            updatePlayersT = new Thread(UpdatePlayersListBox);
-            updatePlayersT.Start();
+            PollRoomState();
+            _pollTimer.Start();
         }
 
-        private void LoadRoomData(string roomName, int maxPlayers, int numOfQuestions, int timePerQuestion)
+        private void PollRoomState()
         {
-            RoomTitle.Content = $"You are connected to room {roomName}";
-            RoomDetails.Content = $"max_number_players: {maxPlayers}, number_of_questions: {numOfQuestions}, time_per_question: {timePerQuestion}";
+            try
+            {
+                ServerPacket packet = NetworkClient.Instance.SendAndReceive(RequestCode.GetRoomState);
 
-            if (isAdmin)
-            {
-                AdminButtons.Visibility = Visibility.Visible;
-                btnLeaveRoom.Visibility = Visibility.Collapsed;
-                btnOK.Visibility = Visibility.Collapsed;
-            }
-            else
-            {
-                AdminButtons.Visibility = Visibility.Collapsed;
-                btnLeaveRoom.Visibility = Visibility.Visible;
-                btnOK.Visibility = Visibility.Collapsed;
-            }
-        }
-
-        private void UpdatePlayersListBox()
-        {
-            while (!roomClosed)
-            {
-                try
+                if (packet.Code == ResponseCode.LeaveRoom)
                 {
-                    string data = "";
+                    _pollTimer.Stop();
+                    StatusMessageText.Text = "The room administrator closed the room.";
+                    AdminButtonsPanel.Visibility = Visibility.Collapsed;
+                    BtnLeaveRoom.Visibility = Visibility.Collapsed;
+                    BtnReturnMenu.Visibility = Visibility.Visible;
+                    return;
+                }
 
-                    lock (thisLock)
+                if (packet.Code == ResponseCode.GetRoomState)
+                {
+                    GetRoomStateResponse state = JsonResponseDeserializer.Deserialize<GetRoomStateResponse>(packet.Payload);
+                    _questionCount = state.questionCount;
+                    _answerTimeout = state.answerTimeout;
+
+                    RoomTitleText.Text = $"Room: {state.roomName}";
+                    RoomDetailsText.Text = $"Max Players: {state.maxPlayers}   |   Questions: {state.questionCount}   |   Time per Question: {state.answerTimeout}s";
+                    PlayersListBox.ItemsSource = state.players;
+
+                    if (state.hasGameBegun)
                     {
-                        Dispatcher.Invoke(() =>
-                        {
-                            data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeGetRoomStateRequest());
-                        });
+                        _pollTimer.Stop();
+                        LaunchGameWindow();
                     }
-
-                    if (data != "")
-                    {
-                        int code = JsonResponseDeserializer.bitsToInt(data.Substring(0, 8));
-
-                        if (code == (int)Responses.GET_ROOM_STATE)
-                        {
-                            GetRoomStateResponse roomState = JsonResponseDeserializer.DeserializeGetRoomStateResponse(data);
-
-                            Dispatcher.Invoke(() =>
-                            {
-                                PlayersListBox.ItemsSource = roomState.players;
-                            });
-                        }
-                        else if (code == (int)Responses.LEAVE_ROOM)
-                        {
-                            // receive the GetRoomState response from the server:
-                            lock (thisLock)
-                            {
-                                Dispatcher.Invoke(() =>
-                                {
-                                   (Application.Current.MainWindow as MainWindow).ReceiveResponse();
-                                });
-                            }
-
-                            roomClosed = true;
-
-                            Dispatcher.Invoke(() =>
-                            {
-                                errorMsg.Content = "The admin closed the room, press OK to continue.";
-                                btnLeaveRoom.Visibility = Visibility.Collapsed;
-                                AdminButtons.Visibility = Visibility.Collapsed;
-                                btnOK.Visibility = Visibility.Visible;
-                            });
-                        }
-                    }
-
-                    Thread.Sleep(3000);
                 }
-                catch (Exception ex)
-                {
-                    Dispatcher.Invoke(() =>
-                    {
-                        MessageBox.Show("Error updating player list box: " + ex.Message);
-                    });
-                    break;
-                }
+            }
+            catch (Exception ex)
+            {
+                _pollTimer.Stop();
+                StatusMessageText.Text = $"Lobby sync error: {ex.Message}";
             }
         }
 
-        private void btnStartGame_Click(object sender, RoutedEventArgs e)
+        private void BtnStartGame_Click(object sender, RoutedEventArgs e)
         {
-            
-        }
-
-        private void btnCloseRoom_Click(object sender, RoutedEventArgs e)
-        {
-            roomClosed = true;
-            Thread.Sleep(100);
-
-            string data = "";
-
-            lock (thisLock)
+            try
             {
-                Dispatcher.Invoke(() =>
-                {
-                    data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeCloseRoomRequest());
-                });
-            }
+                _pollTimer.Stop();
+                ServerPacket packet = NetworkClient.Instance.SendAndReceive(RequestCode.StartGame);
 
-            if (data != "")
-            {
-                int code = JsonResponseDeserializer.bitsToInt(data.Substring(0, 8));
-
-                if (code == (int)Responses.CLOSE_ROOM)
+                if (packet.Code == ResponseCode.Error)
                 {
-                    (Application.Current.MainWindow as MainWindow).Show();
-                    this.Close();
+                    ErrorResponse err = JsonResponseDeserializer.Deserialize<ErrorResponse>(packet.Payload);
+                    StatusMessageText.Text = err.message;
+                    _pollTimer.Start();
+                    return;
                 }
+
+                LaunchGameWindow();
             }
-
-        }
-
-        private void btnLeaveRoom_Click(object sender, RoutedEventArgs e)
-        {
-            string data = "";
-
-            lock (thisLock)
+            catch (Exception ex)
             {
-                data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeLeaveRoomRequest());
-            }
-
-            if (data != "")
-            {
-                int code = JsonResponseDeserializer.bitsToInt(data.Substring(0, 8));
-
-                if (code == (int)Responses.ERROR)
-                {
-                    errorMsg.Content = "Leave room failed, try again.";
-                }
-                else if (code == (int)Responses.LEAVE_ROOM)
-                {
-                    (Application.Current.MainWindow as MainWindow).Show();
-                    this.Close();
-                }
+                StatusMessageText.Text = $"Failed to start game: {ex.Message}";
             }
         }
 
-        private void btnOK_Click(object sender, RoutedEventArgs e)
+        private void BtnCloseRoom_Click(object sender, RoutedEventArgs e)
         {
-            (Application.Current.MainWindow as MainWindow).Show();
-            this.Close();
+            try
+            {
+                _pollTimer.Stop();
+                ServerPacket packet = NetworkClient.Instance.SendAndReceive(RequestCode.CloseRoom);
+                if (packet.Code == ResponseCode.Error)
+                {
+                    ErrorResponse err = JsonResponseDeserializer.Deserialize<ErrorResponse>(packet.Payload);
+                    StatusMessageText.Text = err.message;
+                    return;
+                }
+
+                Application.Current.MainWindow?.Show();
+                Close();
+            }
+            catch (Exception ex)
+            {
+                StatusMessageText.Text = $"Failed to close room: {ex.Message}";
+            }
+        }
+
+        private void BtnLeaveRoom_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                _pollTimer.Stop();
+                ServerPacket packet = NetworkClient.Instance.SendAndReceive(RequestCode.LeaveRoom);
+                if (packet.Code == ResponseCode.Error)
+                {
+                    ErrorResponse err = JsonResponseDeserializer.Deserialize<ErrorResponse>(packet.Payload);
+                    StatusMessageText.Text = err.message;
+                    _pollTimer.Start();
+                    return;
+                }
+
+                Application.Current.MainWindow?.Show();
+                Close();
+            }
+            catch (Exception ex)
+            {
+                StatusMessageText.Text = $"Failed to leave room: {ex.Message}";
+            }
+        }
+
+        private void BtnReturnMenu_Click(object sender, RoutedEventArgs e)
+        {
+            Application.Current.MainWindow?.Show();
+            Close();
+        }
+
+        private void LaunchGameWindow()
+        {
+            var gameWindow = new Game(_loggedUsername, _questionCount, _answerTimeout);
+            gameWindow.Show();
+            Close();
         }
     }
 }

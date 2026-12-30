@@ -1,50 +1,65 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
+using System.Globalization;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 
 namespace TriviaClient
 {
     /// <summary>
-    /// Interaction logic for Statistics.xaml
+    /// Window displaying cumulative career statistics for the currently authenticated user.
     /// </summary>
     public partial class Statistics : Window
     {
         public Statistics(string loggedUsername)
         {
             InitializeComponent();
-            showLoggedUser.Content = loggedUsername;
+            ShowLoggedUser.Text = $"Player: {loggedUsername}";
+            LoadStatistics();
+        }
 
-            string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeGetPersonalStatsRequest());
-
-            GetPersonalStatsResponse res = JsonResponseDeserializer.DeserializeGetPersonalStatsResponse(data);
-
-            if (res != null && res.statistics != null && res.statistics.Count == 4)
+        private void LoadStatistics()
+        {
+            try
             {
-                gamesNum.Content = "Number of games - " + res.statistics[3];
-                rightAnswersNum.Content = "Number of total answers - " + res.statistics[2];
-                wrongAnswersNum.Content = "Number of right answers - " + res.statistics[1];
-                avgTimeForQuestion.Content = "Average time for answer - " + double.Parse(res.statistics[0]).ToString("F2");
+                ServerPacket packet = NetworkClient.Instance.SendAndReceive(RequestCode.GetPersonalStats);
+                if (packet.Code == ResponseCode.Error)
+                {
+                    ErrorResponse err = JsonResponseDeserializer.Deserialize<ErrorResponse>(packet.Payload);
+                    MessageBox.Show(err.message, "Statistics Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                GetPersonalStatsResponse res = JsonResponseDeserializer.Deserialize<GetPersonalStatsResponse>(packet.Payload);
+                if (res.statistics.Count >= 4)
+                {
+                    double.TryParse(res.statistics[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double avgTime);
+                    int.TryParse(res.statistics[1], out int correctAnswers);
+                    int.TryParse(res.statistics[2], out int totalAnswers);
+                    int.TryParse(res.statistics[3], out int gamesPlayed);
+                    int totalScore = res.statistics.Count >= 5 && int.TryParse(res.statistics[4], out int parsedScore)
+                        ? parsedScore
+                        : 0;
+
+                    int wrongAnswers = Math.Max(0, totalAnswers - correctAnswers);
+                    double accuracy = totalAnswers > 0 ? (100.0 * correctAnswers / totalAnswers) : 0.0;
+
+                    GamesNumText.Text = $"Games Played: {gamesPlayed}";
+                    TotalAnswersText.Text = $"Total Answers: {totalAnswers} ({accuracy:F1}% accuracy)";
+                    RightAnswersText.Text = $"Correct Answers: {correctAnswers}";
+                    WrongAnswersText.Text = $"Wrong Answers: {wrongAnswers}";
+                    AvgTimeText.Text = $"Average Answer Time: {avgTime:F2}s";
+                    TotalScoreText.Text = $"Cumulative Score: {totalScore}";
+                }
             }
-            else
+            catch (Exception ex)
             {
-                MessageBox.Show("Error occurred");
+                MessageBox.Show($"Could not load statistics: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
-        private void btnBack_Click(object sender, RoutedEventArgs e)
+
+        private void BtnBack_Click(object sender, RoutedEventArgs e)
         {
-            (Application.Current.MainWindow as MainWindow).Show();
-            this.Close();
+            Application.Current.MainWindow?.Show();
+            Close();
         }
     }
 }

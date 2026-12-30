@@ -1,67 +1,69 @@
 ﻿using System;
 using System.Windows;
-using System.Windows.Controls;
 
 namespace TriviaClient
 {
     /// <summary>
-    /// Interaction logic for CreateRoom.xaml
+    /// Window for configuring and launching a new multiplayer trivia room.
     /// </summary>
     public partial class CreateRoom : Window
     {
-        private string loggedUsername;
+        private readonly string _loggedUsername;
+
         public CreateRoom(string loggedUsername)
         {
             InitializeComponent();
-            showLoggedUser.Content = loggedUsername;
-            this.loggedUsername = loggedUsername;
+            _loggedUsername = loggedUsername;
+            ShowLoggedUser.Text = $"Player: {loggedUsername}";
         }
 
-        private void btnBack_Click(object sender, RoutedEventArgs e)
+        private void BtnCreateRoom_Click(object sender, RoutedEventArgs e)
         {
-            (Application.Current.MainWindow as MainWindow).Show();
-            this.Close();
-        }
+            string roomName = RoomNameTextBox.Text.Trim();
+            if (string.IsNullOrEmpty(roomName) ||
+                !int.TryParse(NumberOfPlayersTextBox.Text.Trim(), out int maxUsers) ||
+                !int.TryParse(NumberOfQuestionsTextBox.Text.Trim(), out int questionCount) ||
+                !int.TryParse(TimeForQuestionTextBox.Text.Trim(), out int answerTimeout))
+            {
+                ErrorMsgText.Text = "Please enter a valid room name and numeric settings.";
+                return;
+            }
 
-        private void btnCreateRoom_Click(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrEmpty(RoomNameTextBox.Text) ||
-                string.IsNullOrEmpty(NumberOfPlayersTextBox.Text) ||
-                string.IsNullOrEmpty(NumberOfQuestionsTextBox.Text) ||
-                string.IsNullOrEmpty(TimeForQuestionTextBox.Text))
+            try
             {
-                errorMsg.Content = "Please fill all fields";
-            }
-            else if (!int.TryParse(NumberOfPlayersTextBox.Text, out int maxUsers) ||
-                     !int.TryParse(NumberOfQuestionsTextBox.Text, out int questionCount) ||
-                     !int.TryParse(TimeForQuestionTextBox.Text, out int answerTimeout))
-            {
-                errorMsg.Content = "Invalid details";
-            }
-            else
-            {
-                CreateRoomRequest req = new CreateRoomRequest
+                var req = new CreateRoomRequest
                 {
-                    roomName = RoomNameTextBox.Text,
+                    roomName = roomName,
                     maxUsers = maxUsers,
                     questionCount = questionCount,
                     answerTimeout = answerTimeout
                 };
 
-                string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeCreateRoomRequest(req));
-                int code = JsonResponseDeserializer.bitsToInt(data.Substring(0, 8));
+                ServerPacket packet = NetworkClient.Instance.SendAndReceive(
+                    RequestCode.CreateRoom,
+                    JsonRequestSerializer.Serialize(req));
 
-                if (code == (int)Responses.ERROR)
+                if (packet.Code == ResponseCode.Error)
                 {
-                    errorMsg.Content = "The room couldn't be created, please try again";
+                    ErrorResponse err = JsonResponseDeserializer.Deserialize<ErrorResponse>(packet.Payload);
+                    ErrorMsgText.Text = err.message;
+                    return;
                 }
-                else
-                {
-                    Room room = new Room(loggedUsername, true);
-                    room.Show();
-                    this.Close();
-                }
+
+                var roomWindow = new Room(_loggedUsername, isAdmin: true);
+                roomWindow.Show();
+                Close();
             }
+            catch (Exception ex)
+            {
+                ErrorMsgText.Text = $"Failed to create room: {ex.Message}";
+            }
+        }
+
+        private void BtnBack_Click(object sender, RoutedEventArgs e)
+        {
+            Application.Current.MainWindow?.Show();
+            Close();
         }
     }
 }

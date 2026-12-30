@@ -53,17 +53,27 @@ RequestResult RoomAdminRequestHandler::closeRoom(const RequestInfo& /*reqInfo*/)
 
 RequestResult RoomAdminRequestHandler::startGame(const RequestInfo& /*reqInfo*/)
 {
-    if (!m_roomManager.setRoomActive(m_roomId, true))
+    RoomData metadata;
+    std::vector<std::string> playerNames;
+    if (!m_roomManager.getRoomSnapshot(m_roomId, metadata, playerNames))
     {
         return createErrorResult("Start game failed: room not found.");
     }
+
+    const std::vector<LoggedUser> players = m_roomManager.getRoomLoggedUsers(m_roomId);
+    auto game = m_handlerFactory.getGameManager().createGame(
+        m_roomId,
+        players,
+        metadata.numOfQuestionsInGame,
+        metadata.timePerQuestion);
+
+    m_roomManager.setRoomActive(m_roomId, true);
 
     StartGameResponse res;
     res.status = Protocol::STATUS_OK;
 
     RequestResult reqResult;
     reqResult.response = JsonResponsePacketSerializer::serializeStartGameResponse(res);
-    // GameRequestHandler will be wired in v4.0.0; keep state clean until then.
-    reqResult.newHandler = m_handlerFactory.createMenuRequestHandler(m_user);
+    reqResult.newHandler = m_handlerFactory.createGameRequestHandler(m_user, std::move(game));
     return reqResult;
 }

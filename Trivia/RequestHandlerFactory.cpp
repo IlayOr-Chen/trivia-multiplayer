@@ -4,7 +4,8 @@ RequestHandlerFactory::RequestHandlerFactory(IDataBase* db)
     : m_database(db),
       m_loginManager(db),
       m_roomManager(),
-      m_statisticsManager(db)
+      m_statisticsManager(db),
+      m_gameManager(db)
 {
 }
 
@@ -32,6 +33,13 @@ RoomMemberRequestHandler* RequestHandlerFactory::createRoomMemberRequestHandler(
     return new RoomMemberRequestHandler(*this, user, roomId, m_roomManager);
 }
 
+GameRequestHandler* RequestHandlerFactory::createGameRequestHandler(
+    const LoggedUser& user,
+    std::shared_ptr<Game> game)
+{
+    return new GameRequestHandler(*this, user, std::move(game), m_gameManager);
+}
+
 LoginManager& RequestHandlerFactory::getLoginManager()
 {
     return m_loginManager;
@@ -45,6 +53,11 @@ StatisticsManager& RequestHandlerFactory::getStatisticsManager()
 RoomManager& RequestHandlerFactory::getRoomManager()
 {
     return m_roomManager;
+}
+
+GameManager& RequestHandlerFactory::getGameManager()
+{
+    return m_gameManager;
 }
 
 IDataBase* RequestHandlerFactory::getDatabase() const

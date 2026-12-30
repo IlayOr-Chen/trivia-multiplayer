@@ -1,21 +1,10 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 
 namespace TriviaClient
 {
     /// <summary>
-    /// Interaction logic for SignUp.xaml
+    /// Registration window supporting extended user profile fields validated via server regex rules.
     /// </summary>
     public partial class SignUp : Window
     {
@@ -24,37 +13,62 @@ namespace TriviaClient
             InitializeComponent();
         }
 
-        private void btnSignUp_Click(object sender, RoutedEventArgs e)
+        private void BtnSignUp_Click(object sender, RoutedEventArgs e)
         {
-            if (UsernameTextBox.Text == "" || PasswordBox.Text == "" || EmailTextBox.Text == "")
-                errorMsg.Content = "Please fill all fields";
-            else
+            string username = UsernameTextBox.Text.Trim();
+            string password = PasswordInputBox.Password;
+            string email = EmailTextBox.Text.Trim();
+            string address = AddressTextBox.Text.Trim();
+            string phone = PhoneTextBox.Text.Trim();
+            string birthDate = BirthDateTextBox.Text.Trim();
+
+            if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password) || string.IsNullOrEmpty(email))
             {
-                SignUpRequest req = new SignUpRequest
+                ErrorMsgText.Text = "Username, password, and email are required.";
+                return;
+            }
+
+            try
+            {
+                var req = new SignUpRequest
                 {
-                    username = UsernameTextBox.Text,
-                    password = PasswordBox.Text,
-                    email = EmailTextBox.Text
+                    username = username,
+                    password = password,
+                    email = email,
+                    address = address,
+                    phone = phone,
+                    birthDate = birthDate
                 };
 
-                string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeSignupRequest(req));
-                int code = JsonResponseDeserializer.bitsToInt(data.Substring(0, 8));
+                ServerPacket packet = NetworkClient.Instance.SendAndReceive(
+                    RequestCode.SignUp,
+                    JsonRequestSerializer.Serialize(req));
 
-                if (code == (int)Responses.ERROR)
+                if (packet.Code == ResponseCode.Error)
                 {
-                    errorMsg.Content = "Username is already exists";
+                    ErrorResponse err = JsonResponseDeserializer.Deserialize<ErrorResponse>(packet.Payload);
+                    ErrorMsgText.Text = err.message;
+                    return;
                 }
-                else
-                {
-                    btnBack_Click(sender, e);
-                }
+
+                MessageBox.Show("Account created successfully. You can now sign in.", "Registration Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+                ReturnToMainWindow();
+            }
+            catch (Exception ex)
+            {
+                ErrorMsgText.Text = $"Registration failed: {ex.Message}";
             }
         }
 
-        private void btnBack_Click(object sender, RoutedEventArgs e)
+        private void BtnBack_Click(object sender, RoutedEventArgs e)
         {
-            (Application.Current.MainWindow as MainWindow).Show();
-            this.Close();
+            ReturnToMainWindow();
+        }
+
+        private void ReturnToMainWindow()
+        {
+            Application.Current.MainWindow?.Show();
+            Close();
         }
     }
 }

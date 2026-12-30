@@ -59,6 +59,24 @@ public:
     /** @brief Serializes a LeaveRoomResponse packet. */
     static std::vector<unsigned char> serializeLeaveRoomResponse(const LeaveRoomResponse& res);
 
+    /** @brief Serializes a LeaveGameResponse packet (v4.0.0). */
+    static std::vector<unsigned char> serializeLeaveGameResponse(const LeaveGameResponse& res);
+
+    /** @brief Serializes a GetQuestionResponse packet (v4.0.0). */
+    static std::vector<unsigned char> serializeGetQuestionResponse(const GetQuestionResponse& res);
+
+    /** @brief Serializes a SubmitAnswerResponse packet (v4.0.0). */
+    static std::vector<unsigned char> serializeSubmitAnswerResponse(const SubmitAnswerResponse& res);
+
+    /** @brief Serializes a GetGameResultsResponse packet (v4.0.0). */
+    static std::vector<unsigned char> serializeGetGameResultsResponse(const GetGameResultsResponse& res);
+
+    /** @brief Serializes an AddQuestionResponse packet (v4.0.1 bonus). */
+    static std::vector<unsigned char> serializeAddQuestionResponse(const AddQuestionResponse& res);
+
+    /** @brief Serializes a JoinHeadToHeadResponse packet (v4.0.1 bonus). */
+    static std::vector<unsigned char> serializeJoinHeadToHeadResponse(const JoinHeadToHeadResponse& res);
+
     /**
      * @brief Builds a framed binary packet: [1B code][4B big-endian length][payload bytes].
      * @param code Protocol response opcode.
