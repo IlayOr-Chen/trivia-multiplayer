@@ -186,7 +186,4 @@
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
-  <ItemGroup>
-    <None Include="Trivia.db" />
-  </ItemGroup>
 </Project>
