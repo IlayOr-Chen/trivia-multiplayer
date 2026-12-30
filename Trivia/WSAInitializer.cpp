@@ -2,6 +2,10 @@
 #include "ProtocolConstants.h"
 #include <stdexcept>
 
+/**
+ * @brief Initializes the Windows Sockets (Winsock 2.2) runtime via WSAStartup.
+ * @throws std::runtime_error If Winsock fails to initialize.
+ */
 WSAInitializer::WSAInitializer()
 {
     WSADATA wsaData = {};
@@ -11,9 +15,14 @@ WSAInitializer::WSAInitializer()
     }
 }
 
+/**
+ * @brief Releases Windows Sockets resources via WSACleanup.
+ *
+ * Wraps cleanup in a try/catch block so no exception can ever escape a destructor
+ * during stack unwinding.
+ */
 WSAInitializer::~WSAInitializer()
 {
-    // Destructors must never throw; swallow any cleanup errors safely.
     try
     {
         WSACleanup();

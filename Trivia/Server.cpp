@@ -5,12 +5,20 @@
 #include <string>
 #include <thread>
 
+/**
+ * @brief Returns the single process-wide Server instance (thread-safe Meyers Singleton).
+ * @return Reference to the unique Server instance.
+ */
 Server& Server::getInstance()
 {
     static Server instance;
     return instance;
 }
 
+/**
+ * @brief Constructs the Server, wires the database/factory/communicator, and opens SQLite.
+ * @throws std::runtime_error If the database file cannot be opened or initialized.
+ */
 Server::Server()
     : m_database(&SqliteDatabase::getInstance()),
       m_handlerFactory(m_database),
@@ -22,6 +30,9 @@ Server::Server()
     }
 }
 
+/**
+ * @brief Stops the TCP communicator and closes the database connection cleanly.
+ */
 Server::~Server()
 {
     m_communicator.stop();
@@ -31,14 +42,21 @@ Server::~Server()
     }
 }
 
+/**
+ * @brief Launches the background console command watcher and starts the TCP accept loop.
+ */
 void Server::run()
 {
+    // Detach the console reader so the main thread can dedicate itself to accepting sockets.
     std::thread exitThread(&Server::checkForExit, this);
     exitThread.detach();
 
     m_communicator.bindAndListen();
 }
 
+/**
+ * @brief Reads operator commands from stdin and initiates graceful shutdown on "EXIT".
+ */
 void Server::checkForExit()
 {
     std::string command;

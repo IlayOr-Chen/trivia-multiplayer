@@ -9,6 +9,10 @@ namespace TriviaClient
     /// </summary>
     public partial class HighScores : Window
     {
+        /// <summary>
+        /// Initializes the HighScores window and queries the server for global rankings.
+        /// </summary>
+        /// <param name="loggedUsername">Authenticated player's username.</param>
         public HighScores(string loggedUsername)
         {
             InitializeComponent();
@@ -16,6 +20,9 @@ namespace TriviaClient
             LoadHighScores();
         }
 
+        /// <summary>
+        /// Requests GET_HIGH_SCORE and renders ranked username/score pairs into the leaderboard ListBox.
+        /// </summary>
         private void LoadHighScores()
         {
             try
@@ -31,7 +38,7 @@ namespace TriviaClient
                 GetHighScoreResponse res = JsonResponseDeserializer.Deserialize<GetHighScoreResponse>(packet.Payload);
                 var entries = new List<string>();
 
-                // Server sends alternating pairs: [username, score, username, score, ...]
+                // Server encodes leaderboard entries as alternating pairs: [username, score, ...].
                 for (int i = 0; i + 1 < res.statistics.Count; i += 2)
                 {
                     int rank = (i / 2) + 1;
@@ -49,6 +56,9 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>Returns to the main menu window.</summary>
+        /// <param name="sender">Back button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnBack_Click(object sender, RoutedEventArgs e)
         {
             Application.Current.MainWindow?.Show();

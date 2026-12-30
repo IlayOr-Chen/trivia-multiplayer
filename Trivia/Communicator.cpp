@@ -12,6 +12,11 @@
 
 using json = nlohmann::json;
 
+/**
+ * @brief Allocates the TCP listening socket and initializes RSA-2048 and OTP crypto engines.
+ * @param factory Reference to the shared RequestHandlerFactory managing handlers and managers.
+ * @throws std::runtime_error If socket creation or cryptographic initialization fails.
+ */
 Communicator::Communicator(RequestHandlerFactory& factory)
     : m_handlerFactory(factory)
 {
@@ -21,13 +26,16 @@ Communicator::Communicator(RequestHandlerFactory& factory)
         throw std::runtime_error("Communicator::Communicator - socket() failed.");
     }
 
-    // Initialize RSA-2048 server keypair (used to securely negotiate per-client AES-256 keys)
-    // and OTP key persisted in SQLite (v5.0.0).
+    // Initialize RSA-2048 server keypair (used to negotiate per-client AES-256 session keys)
+    // and load/persist the v5.0.0 OTP master key in SQLite.
     m_rsaCrypto = std::make_unique<RSACryptoAlgorithm>();
     m_otpCrypto = std::make_unique<OTPCryptoAlgorithm>(m_handlerFactory.getDatabase());
     m_cryptoAlgorithm = m_rsaCrypto.get();
 }
 
+/**
+ * @brief Stops accepting new clients, closes active sockets, and frees all owned handlers/ciphers.
+ */
 Communicator::~Communicator()
 {
     stop();
@@ -42,6 +50,9 @@ Communicator::~Communicator()
     m_clientCiphers.clear();
 }
 
+/**
+ * @brief Signals the accept loop to terminate and closes the listening socket to unblock accept().
+ */
 void Communicator::stop()
 {
     m_isRunning = false;
@@ -52,8 +63,13 @@ void Communicator::stop()
     }
 }
 
+/**
+ * @brief Binds the listening socket to Protocol::SERVER_PORT and accepts clients until stop().
+ * @throws std::runtime_error If bind() or listen() fails.
+ */
 void Communicator::bindAndListen()
 {
+    // Enable SO_REUSEADDR so immediate restarts do not fail on sockets lingering in TIME_WAIT.
     const int optVal = 1;
     setsockopt(m_serverSocket, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&optVal), sizeof(optVal));
 
@@ -82,11 +98,15 @@ void Communicator::bindAndListen()
     }
 }
 
+/**
+ * @brief Accepts one incoming TCP client, registers its initial LoginRequestHandler, and spawns a worker thread.
+ */
 void Communicator::startHandleRequests()
 {
     SOCKET clientSocket = accept(m_serverSocket, nullptr, nullptr);
     if (clientSocket == INVALID_SOCKET)
     {
+        // During graceful shutdown, closing m_serverSocket causes accept() to fail intentionally.
         if (!m_isRunning)
         {
             return;
@@ -105,6 +125,18 @@ void Communicator::startHandleRequests()
     clientThread.detach();
 }
 
+/**
+ * @brief Processes RSA-2048 -> AES-256-CBC handshake control packets before normal request dispatch.
+ *
+ * Step 1 (KEY_EXCHANGE_INIT): sends Base64-encoded RSA modulus and exponent to the client.
+ * Step 2 (SESSION_KEY): decrypts the client's 32-byte AES key with the server's RSA private key
+ * and activates an AESCryptoAlgorithm cipher exclusively for this socket.
+ *
+ * @param clientSocket Active client socket handle.
+ * @param code Incoming binary request opcode.
+ * @param payload Raw request payload bytes.
+ * @return True if the packet was handled as a handshake packet; false for normal gameplay packets.
+ */
 bool Communicator::handleCryptoHandshake(
     SOCKET clientSocket,
     uint8_t code,
@@ -137,7 +169,7 @@ bool Communicator::handleCryptoHandshake(
             const std::string encryptedKeyB64 = j.at("encryptedKey").get<std::string>();
             const std::vector<uint8_t> encryptedKeyBytes = CryptoUtils::fromBase64(encryptedKeyB64);
 
-            // Decrypt the client's 32-byte AES-256 session key using our RSA-2048 private key.
+            // Decrypt the client's 32-byte AES-256 session key using the server's RSA-2048 private key.
             const std::string encryptedKeyStr(
                 reinterpret_cast<const char*>(encryptedKeyBytes.data()),
                 encryptedKeyBytes.size());
@@ -170,6 +202,12 @@ bool Communicator::handleCryptoHandshake(
     return false;
 }
 
+/**
+ * @brief Encrypts the JSON payload inside a framed response packet while preserving its opcode.
+ * @param plainFrame Unencrypted framed packet ([1B code][4B length][JSON]).
+ * @param cipher Active per-client symmetric cipher (returns plainFrame unchanged if nullptr).
+ * @return Re-framed packet ([1B code][4B encryptedLength][IV + ciphertext]).
+ */
 std::vector<unsigned char> Communicator::encryptResponseFrame(
     const std::vector<unsigned char>& plainFrame,
     ICryptoAlgorithm* cipher)
@@ -188,12 +226,17 @@ std::vector<unsigned char> Communicator::encryptResponseFrame(
     return JsonResponsePacketSerializer::buildPacket(code, encryptedPayload);
 }
 
+/**
+ * @brief Per-client worker thread loop reading framed packets, decrypting, dispatching, and replying.
+ * @param clientSocket Accepted TCP client socket handle.
+ */
 void Communicator::handleNewClient(SOCKET clientSocket)
 {
     try
     {
         while (m_isRunning)
         {
+            // Step 1: Read fixed 5-byte binary header: [1B opcode][4B big-endian payload length].
             unsigned char header[Protocol::HEADER_SIZE_BYTES] = {};
             if (!recvExact(clientSocket, reinterpret_cast<char*>(header), Protocol::HEADER_SIZE_BYTES))
             {
@@ -207,6 +250,7 @@ void Communicator::handleNewClient(SOCKET clientSocket)
                 (static_cast<uint32_t>(header[3]) << 8) |
                 static_cast<uint32_t>(header[4]);
 
+            // Reject oversized frames before allocating memory to mitigate memory exhaustion DoS.
             if (payloadLength > Protocol::MAX_PACKET_SIZE_BYTES)
             {
                 ErrorResponse err;
@@ -215,6 +259,7 @@ void Communicator::handleNewClient(SOCKET clientSocket)
                 break;
             }
 
+            // Step 2: Read exact payload byte count from the TCP byte stream.
             std::vector<unsigned char> payload(payloadLength);
             if (payloadLength > 0 &&
                 !recvExact(clientSocket, reinterpret_cast<char*>(payload.data()), payloadLength))
@@ -222,12 +267,13 @@ void Communicator::handleNewClient(SOCKET clientSocket)
                 break;
             }
 
-            // Process unencrypted RSA/AES session handshake packets first.
+            // Step 3: Intercept unencrypted RSA/AES handshake control packets.
             if (handleCryptoHandshake(clientSocket, code, payload))
             {
                 continue;
             }
 
+            // Step 4: Look up this client's active state handler and optional AES session cipher.
             IRequestHandler* currentHandler = nullptr;
             ICryptoAlgorithm* activeCipher = nullptr;
             {
@@ -246,7 +292,7 @@ void Communicator::handleNewClient(SOCKET clientSocket)
                 }
             }
 
-            // Decrypt incoming payload if this client has negotiated an encrypted session.
+            // Step 5: Decrypt incoming payload if an encrypted session is active.
             if (activeCipher != nullptr && !payload.empty())
             {
                 try
@@ -272,6 +318,7 @@ void Communicator::handleNewClient(SOCKET clientSocket)
             reqInfo.receivalTime = std::time(nullptr);
             reqInfo.buffer = std::move(payload);
 
+            // Step 6: Validate and execute the request on the client's current state handler.
             RequestResult reqResult;
             try
             {
@@ -295,6 +342,7 @@ void Communicator::handleNewClient(SOCKET clientSocket)
                 reqResult.newHandler = currentHandler;
             }
 
+            // Step 7: Apply state transition safely and delete the superseded handler to prevent leaks.
             if (reqResult.newHandler != nullptr && reqResult.newHandler != currentHandler)
             {
                 std::lock_guard<std::mutex> lock(m_clientsMutex);
@@ -311,7 +359,7 @@ void Communicator::handleNewClient(SOCKET clientSocket)
                 }
             }
 
-            // Encrypt outgoing response payload if session encryption is active.
+            // Step 8: Encrypt outgoing response payload when session encryption is active and transmit.
             const std::vector<unsigned char> wireResponse =
                 encryptResponseFrame(reqResult.response, activeCipher);
 
@@ -329,8 +377,13 @@ void Communicator::handleNewClient(SOCKET clientSocket)
     cleanupClient(clientSocket);
 }
 
+/**
+ * @brief Cleans up user login state, active game/room membership, handler memory, cipher, and socket.
+ * @param clientSocket Disconnecting client socket handle.
+ */
 void Communicator::cleanupClient(SOCKET clientSocket)
 {
+    // Release logical session state first so other players in rooms/games are unblocked immediately.
     const std::string username = m_handlerFactory.getLoginManager().logoutBySocket(clientSocket);
     if (!username.empty())
     {
@@ -353,6 +406,13 @@ void Communicator::cleanupClient(SOCKET clientSocket)
     std::cout << "Client disconnected (socket=" << clientSocket << ")." << std::endl;
 }
 
+/**
+ * @brief Reads an exact byte count from a TCP socket, looping across partial OS recv() returns.
+ * @param socket Active client socket handle.
+ * @param buffer Destination buffer of at least @p length bytes.
+ * @param length Exact number of bytes to read.
+ * @return True if all @p length bytes were received; false on clean EOF or socket error.
+ */
 bool Communicator::recvExact(SOCKET socket, char* buffer, size_t length)
 {
     size_t totalReceived = 0;
@@ -374,6 +434,12 @@ bool Communicator::recvExact(SOCKET socket, char* buffer, size_t length)
     return true;
 }
 
+/**
+ * @brief Sends an entire byte vector over TCP, looping across partial OS send() returns.
+ * @param socket Active client socket handle.
+ * @param data Byte buffer to transmit.
+ * @return True if every byte was transmitted; false on socket error.
+ */
 bool Communicator::sendAll(SOCKET socket, const std::vector<unsigned char>& data)
 {
     size_t totalSent = 0;

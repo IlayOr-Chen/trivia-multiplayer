@@ -22,6 +22,11 @@ namespace TriviaClient
         private int _answerTimeout = 15;
         private bool _matchFound;
 
+        /// <summary>
+        /// Initializes the Head-to-Head matchmaking screen and starts polling for an opponent.
+        /// </summary>
+        /// <param name="loggedUsername">Currently logged-in player's username.</param>
+        /// <param name="isAdmin">True if this client created the 1v1 lobby and will trigger START_GAME.</param>
         public HeadToHead(string loggedUsername, bool isAdmin)
         {
             InitializeComponent();
@@ -48,6 +53,9 @@ namespace TriviaClient
             _pollTimer.Start();
         }
 
+        /// <summary>
+        /// Polls GET_ROOM_STATE every second to detect opponent arrival, cancellation, or game launch.
+        /// </summary>
         private void PollMatchState()
         {
             try
@@ -73,7 +81,7 @@ namespace TriviaClient
                 _questionCount = state.questionCount;
                 _answerTimeout = state.answerTimeout;
 
-                // Non-admin transitions as soon as the admin starts the match after the 5-second countdown.
+                // Non-admin launches as soon as the host triggers START_GAME at the end of the 5s countdown.
                 if (state.hasGameBegun)
                 {
                     _pollTimer.Stop();
@@ -82,6 +90,7 @@ namespace TriviaClient
                     return;
                 }
 
+                // Trigger the 5-second launch countdown as soon as both players are present.
                 if (!_matchFound && state.players.Count >= 2)
                 {
                     _matchFound = true;
@@ -102,6 +111,11 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>
+        /// Decrements the 5-second launch countdown and triggers START_GAME on the host client at zero.
+        /// </summary>
+        /// <param name="sender">Countdown DispatcherTimer.</param>
+        /// <param name="e">Tick event arguments.</param>
         private void CountdownTimer_Tick(object? sender, EventArgs e)
         {
             _countdownRemaining--;
@@ -132,6 +146,11 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>
+        /// Cancels matchmaking (closing or leaving the 1v1 room) and returns to the main menu.
+        /// </summary>
+        /// <param name="sender">Cancel button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnCancel_Click(object sender, RoutedEventArgs e)
         {
             _pollTimer.Stop();
@@ -143,13 +162,14 @@ namespace TriviaClient
             }
             catch
             {
-                // Ignore transient errors while cancelling.
+                // Ignore transient errors while exiting matchmaking.
             }
 
             Application.Current.MainWindow?.Show();
             Close();
         }
 
+        /// <summary>Opens the live Game window for the matched 1v1 session.</summary>
         private void LaunchGame()
         {
             var gameWindow = new Game(_loggedUsername, _questionCount, _answerTimeout);

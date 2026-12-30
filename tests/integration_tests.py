@@ -7,7 +7,7 @@ Covers:
 - Authentication, duplicate login prevention, and logout
 - Room lifecycle, capacity limits, and member auto-exit on admin close
 - v4.0.0 Multiplayer gameplay: shared questions, answer submission, timeout handling,
-  peer synchronization, mid-game departure, ranked results, and SQLite statistics persistence
+  peer synchronization, ranked results, and SQLite statistics persistence
 - v4.0.1 Bonuses: Add Question and Head-to-Head (1v1) matchmaking
 - Graceful server shutdown via EXIT command
 
@@ -77,13 +77,33 @@ SERVER_EXECUTABLE = ""
 
 
 class TriviaClientSession:
-    """Minimal binary TCP client helper for server integration tests."""
+    """Minimal binary TCP client helper used to drive integration test scenarios."""
 
     def __init__(self) -> None:
+        """
+        Opens a TCP socket connected to the local Trivia server.
+
+        Args:
+            None.
+
+        Returns:
+            None.
+        """
         self.sock = socket.create_connection((HOST, PORT), timeout=5)
 
     def send_recv(self, code: int, payload: dict | None = None) -> tuple[int, dict]:
+        """
+        Encodes and sends one binary protocol packet and reads the decoded JSON response.
+
+        Args:
+            code: 1-byte protocol request opcode.
+            payload: Optional dictionary serialized as UTF-8 JSON (None for empty body).
+
+        Returns:
+            Tuple of (response_opcode, parsed_response_dict).
+        """
         body = b"" if payload is None else json.dumps(payload).encode("utf-8")
+        # Pack 1-byte unsigned opcode + 4-byte big-endian unsigned payload length.
         self.sock.sendall(struct.pack(HEADER_FMT, code, len(body)) + body)
 
         header = self._recv_exact(HEADER_SIZE)
@@ -92,6 +112,18 @@ class TriviaClientSession:
         return resp_code, (json.loads(raw_payload.decode("utf-8")) if raw_payload else {})
 
     def _recv_exact(self, length: int) -> bytes:
+        """
+        Reads an exact number of bytes from the TCP stream across arbitrary packet boundaries.
+
+        Args:
+            length: Exact byte count required.
+
+        Returns:
+            Concatenated byte string of length ``length``.
+
+        Raises:
+            ConnectionError: If the peer closes the socket before ``length`` bytes arrive.
+        """
         chunks = []
         remaining = length
         while remaining > 0:
@@ -103,6 +135,15 @@ class TriviaClientSession:
         return b"".join(chunks)
 
     def close(self) -> None:
+        """
+        Closes the underlying TCP socket safely, suppressing OS errors on teardown.
+
+        Args:
+            None.
+
+        Returns:
+            None.
+        """
         try:
             self.sock.close()
         except OSError:
@@ -110,13 +151,22 @@ class TriviaClientSession:
 
 
 class TriviaServerIntegrationTests(unittest.TestCase):
-    """End-to-end tests executed against a live Trivia server process."""
+    """End-to-end tests executed against a live isolated Trivia server process."""
 
     server_proc: subprocess.Popen
     temp_dir: tempfile.TemporaryDirectory
 
     @classmethod
     def setUpClass(cls) -> None:
+        """
+        Launches Trivia.exe in an isolated temporary directory and waits for port 5732 readiness.
+
+        Args:
+            cls: Test class reference.
+
+        Returns:
+            None.
+        """
         if not SERVER_EXECUTABLE or not os.path.isfile(SERVER_EXECUTABLE):
             raise FileNotFoundError(f"Server executable not found: {SERVER_EXECUTABLE}")
 
@@ -130,7 +180,7 @@ class TriviaServerIntegrationTests(unittest.TestCase):
             text=True,
         )
 
-        # Wait up to 5 seconds for TCP port readiness.
+        # Poll localhost:5732 up to 5 seconds until the server completes RSA keygen and listen().
         deadline = time.time() + 5.0
         while time.time() < deadline:
             try:
@@ -142,6 +192,15 @@ class TriviaServerIntegrationTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls) -> None:
+        """
+        Sends the graceful EXIT console command to the server and deletes the temporary DB directory.
+
+        Args:
+            cls: Test class reference.
+
+        Returns:
+            None.
+        """
         if cls.server_proc and cls.server_proc.poll() is None:
             try:
                 assert cls.server_proc.stdin is not None
@@ -153,6 +212,15 @@ class TriviaServerIntegrationTests(unittest.TestCase):
         cls.temp_dir.cleanup()
 
     def _register_and_login(self, username: str) -> TriviaClientSession:
+        """
+        Helper that registers a valid user with extended v1.0.4 profile fields and logs them in.
+
+        Args:
+            username: Unique username to register and authenticate.
+
+        Returns:
+            Authenticated TriviaClientSession in MenuRequestHandler state.
+        """
         client = TriviaClientSession()
         code, resp = client.send_recv(
             REQ_SIGNUP,
@@ -174,18 +242,22 @@ class TriviaServerIntegrationTests(unittest.TestCase):
         return client
 
     def test_01_regex_validation_and_duplicate_login_prevention(self) -> None:
+        """
+        Verifies v1.0.4 regex validation rejection, duplicate username rejection,
+        concurrent login blocking, and re-login after logout.
+        """
         c1 = TriviaClientSession()
         c2 = TriviaClientSession()
         try:
-            # Weak password rejected
-            code, resp = c1.send_recv(
+            # Weak password rejected by InputValidator
+            code, _ = c1.send_recv(
                 REQ_SIGNUP,
                 {"username": "badpw", "password": "weak", "email": "bad@test.com"},
             )
             self.assertEqual(code, RES_ERROR)
 
-            # Invalid phone rejected
-            code, resp = c1.send_recv(
+            # Invalid Israeli phone prefix rejected by InputValidator
+            code, _ = c1.send_recv(
                 REQ_SIGNUP,
                 {
                     "username": "badphone",
@@ -196,8 +268,8 @@ class TriviaServerIntegrationTests(unittest.TestCase):
             )
             self.assertEqual(code, RES_ERROR)
 
-            # Valid signup + login
-            code, resp = c1.send_recv(
+            # Valid extended signup succeeds
+            code, _ = c1.send_recv(
                 REQ_SIGNUP,
                 {
                     "username": "alice",
@@ -210,20 +282,20 @@ class TriviaServerIntegrationTests(unittest.TestCase):
             )
             self.assertEqual(code, RES_SIGNUP)
 
-            # Duplicate username signup rejected
+            # Duplicate username registration rejected
             code, _ = c2.send_recv(
                 REQ_SIGNUP,
                 {"username": "alice", "password": "Password1!", "email": "alice2@test.com"},
             )
             self.assertEqual(code, RES_ERROR)
 
-            # Login succeeds on c1, duplicate login rejected on c2
+            # Login succeeds on c1; simultaneous login on c2 is blocked
             code, _ = c1.send_recv(REQ_LOGIN, {"username": "alice", "password": "Password1!"})
             self.assertEqual(code, RES_LOGIN)
             code, _ = c2.send_recv(REQ_LOGIN, {"username": "alice", "password": "Password1!"})
             self.assertEqual(code, RES_ERROR)
 
-            # Logout allows subsequent login
+            # After logout on c1, c2 can authenticate cleanly
             code, _ = c1.send_recv(REQ_LOGOUT)
             self.assertEqual(code, RES_LOGOUT)
             code, _ = c2.send_recv(REQ_LOGIN, {"username": "alice", "password": "Password1!"})
@@ -233,6 +305,10 @@ class TriviaServerIntegrationTests(unittest.TestCase):
             c2.close()
 
     def test_02_room_lifecycle_capacity_and_admin_close(self) -> None:
+        """
+        Verifies room creation, public listing, maxPlayers capacity enforcement,
+        and member auto-transition back to menu when the admin closes the room.
+        """
         admin = self._register_and_login("room_admin")
         member = self._register_and_login("room_member")
         extra = self._register_and_login("room_extra")
@@ -250,18 +326,18 @@ class TriviaServerIntegrationTests(unittest.TestCase):
             code, _ = member.send_recv(REQ_JOIN_ROOM, {"roomId": room_id})
             self.assertEqual(code, RES_JOIN_ROOM)
 
-            # Third user exceeds maxUsers=2
+            # Third player exceeds maxUsers=2 and must be rejected
             code, _ = extra.send_recv(REQ_JOIN_ROOM, {"roomId": room_id})
             self.assertEqual(code, RES_ERROR)
 
-            # Admin closes room; polling member receives LEAVE_ROOM and returns to Menu
+            # Admin closes room; polling member receives LEAVE_ROOM and returns to MenuRequestHandler
             code, _ = admin.send_recv(REQ_CLOSE_ROOM)
             self.assertEqual(code, RES_CLOSE_ROOM)
 
             code, _ = member.send_recv(REQ_GET_ROOM_STATE)
             self.assertEqual(code, RES_LEAVE_ROOM)
 
-            # Member is now back in MenuRequestHandler and can fetch rooms
+            # Confirm member handler successfully transitioned back to MenuRequestHandler
             code, _ = member.send_recv(REQ_GET_ROOMS)
             self.assertEqual(code, RES_GET_ROOMS)
         finally:
@@ -270,10 +346,14 @@ class TriviaServerIntegrationTests(unittest.TestCase):
             extra.close()
 
     def test_03_full_multiplayer_game_and_statistics(self) -> None:
+        """
+        Verifies AddQuestion (v4.0.1), synchronized StartGame, shared question sets,
+        timeout submission, wait-for-all-players results, and SQLite statistics persistence.
+        """
         p1 = self._register_and_login("gamer1")
         p2 = self._register_and_login("gamer2")
         try:
-            # Bonus 4.0.1: Add custom question
+            # Bonus 4.0.1: insert a custom trivia question into SQLite
             code, resp = p1.send_recv(
                 REQ_ADD_QUESTION,
                 {
@@ -287,7 +367,7 @@ class TriviaServerIntegrationTests(unittest.TestCase):
             self.assertEqual(code, RES_ADD_QUESTION)
             self.assertEqual(resp["status"], 1)
 
-            # Create and join 2-question match
+            # Create and join a 2-player, 2-question match
             code, _ = p1.send_recv(
                 REQ_CREATE_ROOM,
                 {"roomName": "FinalMatch", "maxUsers": 2, "questionCount": 2, "answerTimeout": 15},
@@ -299,14 +379,14 @@ class TriviaServerIntegrationTests(unittest.TestCase):
             code, _ = p2.send_recv(REQ_JOIN_ROOM, {"roomId": room_id})
             self.assertEqual(code, RES_JOIN_ROOM)
 
-            # Synchronized start
+            # Admin starts match; polling member detects hasGameBegun=True and enters GameRequestHandler
             code, _ = p1.send_recv(REQ_START_GAME)
             self.assertEqual(code, RES_START_GAME)
             code, state = p2.send_recv(REQ_GET_ROOM_STATE)
             self.assertEqual(code, RES_GET_ROOM_STATE)
             self.assertTrue(state["hasGameBegun"])
 
-            # P1 completes both questions first
+            # Player 1 answers both questions first
             p1_qs = []
             for _ in range(2):
                 code, q = p1.send_recv(REQ_GET_QUESTION)
@@ -319,13 +399,13 @@ class TriviaServerIntegrationTests(unittest.TestCase):
                 self.assertEqual(code, RES_SUBMIT_ANSWER)
                 self.assertIn(sub["correctAnswerId"], [1, 2, 3, 4])
 
-            # No questions remain; results not ready until P2 finishes
+            # Player 1 has no questions left and must wait until Player 2 finishes
             _, q_done = p1.send_recv(REQ_GET_QUESTION)
             self.assertEqual(q_done["status"], 0)
             _, wait_res = p1.send_recv(REQ_GET_GAME_RESULTS)
             self.assertEqual(wait_res["status"], 0)
 
-            # P2 answers same questions (first as timeout answerId=0)
+            # Player 2 answers the same 2 questions (submitting timeout answerId=0 on question 1)
             p2_qs = []
             for idx in range(2):
                 code, q = p2.send_recv(REQ_GET_QUESTION)
@@ -334,9 +414,10 @@ class TriviaServerIntegrationTests(unittest.TestCase):
                 code, _ = p2.send_recv(REQ_SUBMIT_ANSWER, {"answerId": 0 if idx == 0 else 2})
                 self.assertEqual(code, RES_SUBMIT_ANSWER)
 
+            # Guarantee both players received the exact same question list
             self.assertEqual(p1_qs, p2_qs)
 
-            # Both receive complete ranked results
+            # Both players now receive complete ranked results
             code1, res1 = p1.send_recv(REQ_GET_GAME_RESULTS)
             code2, res2 = p2.send_recv(REQ_GET_GAME_RESULTS)
             self.assertEqual(code1, RES_GET_GAME_RESULTS)
@@ -345,7 +426,7 @@ class TriviaServerIntegrationTests(unittest.TestCase):
             self.assertEqual(len(res1["results"]), 2)
             self.assertEqual(len(res2["results"]), 2)
 
-            # Personal stats and leaderboard persisted
+            # Verify personal statistics and global leaderboard persisted to SQLite
             code, stats = p1.send_recv(REQ_GET_PERSONAL_STATS)
             self.assertEqual(code, RES_GET_PERSONAL_STATS)
             self.assertEqual(int(stats["statistics"][2]), 2)  # total answers
@@ -359,6 +440,9 @@ class TriviaServerIntegrationTests(unittest.TestCase):
             p2.close()
 
     def test_04_head_to_head_matchmaking(self) -> None:
+        """
+        Verifies v4.0.1 Head-to-Head (1v1) matchmaking pairs two players into one private room.
+        """
         p1 = self._register_and_login("duel1")
         p2 = self._register_and_login("duel2")
         try:

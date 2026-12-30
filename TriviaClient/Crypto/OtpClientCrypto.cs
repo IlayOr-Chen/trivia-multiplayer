@@ -9,13 +9,13 @@ namespace TriviaClient.Crypto
     {
         private readonly byte[] _key;
 
-        /// <inheritdoc />
+        /// <summary>Gets the algorithm identifier ("OTP-XOR").</summary>
         public string AlgorithmName => "OTP-XOR";
 
         /// <summary>
         /// Initializes the OTP cipher with a pad at least as long as any message to encrypt.
         /// </summary>
-        /// <param name="key">Random key pad bytes.</param>
+        /// <param name="key">Cryptographically random key pad bytes.</param>
         public OtpClientCrypto(byte[] key)
         {
             if (key == null || key.Length == 0)
@@ -25,12 +25,25 @@ namespace TriviaClient.Crypto
             _key = (byte[])key.Clone();
         }
 
-        /// <inheritdoc />
+        /// <summary>
+        /// Encrypts <paramref name="plaintext"/> by XORing each byte with the OTP key pad.
+        /// </summary>
+        /// <param name="plaintext">Raw plaintext bytes.</param>
+        /// <returns>XOR-encrypted ciphertext bytes.</returns>
         public byte[] Encrypt(byte[] plaintext) => XorBytes(plaintext);
 
-        /// <inheritdoc />
+        /// <summary>
+        /// Decrypts <paramref name="ciphertext"/> by applying the inverse XOR operation with the same pad.
+        /// </summary>
+        /// <param name="ciphertext">Ciphertext bytes produced by Encrypt().</param>
+        /// <returns>Original plaintext bytes.</returns>
         public byte[] Decrypt(byte[] ciphertext) => XorBytes(ciphertext);
 
+        /// <summary>
+        /// Applies byte-by-byte XOR between <paramref name="input"/> and the internal key pad.
+        /// </summary>
+        /// <param name="input">Plaintext or ciphertext byte array.</param>
+        /// <returns>Transformed byte array of identical length.</returns>
         private byte[] XorBytes(byte[] input)
         {
             if (input.Length > _key.Length)

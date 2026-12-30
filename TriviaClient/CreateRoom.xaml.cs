@@ -10,6 +10,10 @@ namespace TriviaClient
     {
         private readonly string _loggedUsername;
 
+        /// <summary>
+        /// Initializes the CreateRoom window for the authenticated user.
+        /// </summary>
+        /// <param name="loggedUsername">Currently logged-in player's username.</param>
         public CreateRoom(string loggedUsername)
         {
             InitializeComponent();
@@ -17,6 +21,11 @@ namespace TriviaClient
             ShowLoggedUser.Text = $"Player: {loggedUsername}";
         }
 
+        /// <summary>
+        /// Parses room settings, sends a CREATE_ROOM request, and opens the Room lobby as admin on success.
+        /// </summary>
+        /// <param name="sender">Create Room button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnCreateRoom_Click(object sender, RoutedEventArgs e)
         {
             string roomName = RoomNameTextBox.Text.Trim();
@@ -50,6 +59,7 @@ namespace TriviaClient
                     return;
                 }
 
+                // Transition immediately into the waiting Room lobby with administrator privileges.
                 var roomWindow = new Room(_loggedUsername, isAdmin: true);
                 roomWindow.Show();
                 Close();
@@ -60,6 +70,9 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>Returns to the main menu without creating a room.</summary>
+        /// <param name="sender">Back button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnBack_Click(object sender, RoutedEventArgs e)
         {
             Application.Current.MainWindow?.Show();

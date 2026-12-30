@@ -81,19 +81,25 @@ namespace TriviaClient
     }
 
     /// <summary>
-    /// Represents a single parsed binary response frame received from the server.
+    /// Immutable container holding a decoded server response frame.
     /// </summary>
     public sealed class ServerPacket
     {
-        /// <summary>Response opcode identifying the payload type.</summary>
+        /// <summary>Response opcode identifying the payload schema.</summary>
         public ResponseCode Code { get; }
 
         /// <summary>Decoded UTF-8 JSON payload text.</summary>
         public string Payload { get; }
 
-        /// <summary>Raw payload bytes prior to UTF-8 decoding.</summary>
+        /// <summary>Raw payload bytes after optional decryption.</summary>
         public byte[] RawPayload { get; }
 
+        /// <summary>
+        /// Constructs a ServerPacket from its parsed response code and payload buffers.
+        /// </summary>
+        /// <param name="code">Server response opcode.</param>
+        /// <param name="rawPayload">Raw decrypted payload bytes.</param>
+        /// <param name="payload">UTF-8 decoded JSON string.</param>
         public ServerPacket(ResponseCode code, byte[] rawPayload, string payload)
         {
             Code = code;

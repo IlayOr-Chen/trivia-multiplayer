@@ -15,6 +15,10 @@ namespace TriviaClient
         private readonly ObservableCollection<RoomData> _rooms = new ObservableCollection<RoomData>();
         private readonly DispatcherTimer _refreshTimer;
 
+        /// <summary>
+        /// Initializes the JoinRoom browser and starts the 3-second automatic room-list refresh timer.
+        /// </summary>
+        /// <param name="loggedUsername">Currently logged-in player's username.</param>
         public JoinRoom(string loggedUsername)
         {
             InitializeComponent();
@@ -28,6 +32,7 @@ namespace TriviaClient
             };
             _refreshTimer.Tick += (_, _) => RefreshRooms();
 
+            // Always halt background polling when closing to prevent requests from a closed window.
             Closed += (_, _) => _refreshTimer.Stop();
 
             RefreshRooms();
@@ -35,7 +40,7 @@ namespace TriviaClient
         }
 
         /// <summary>
-        /// Queries the server for open rooms while preserving the user's current room selection if still present.
+        /// Queries GET_ROOMS from the server and updates the ObservableCollection while preserving selection.
         /// </summary>
         private void RefreshRooms()
         {
@@ -60,6 +65,7 @@ namespace TriviaClient
 
                 EmptyStateText.Visibility = _rooms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
+                // Re-select the user's highlighted room if it is still available after refresh.
                 if (previouslySelectedId.HasValue)
                 {
                     foreach (RoomData room in _rooms)
@@ -79,6 +85,11 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>
+        /// Sends a JOIN_ROOM request for the selected room and opens the Room lobby as a member.
+        /// </summary>
+        /// <param name="sender">Join Selected Room button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnJoinRoom_Click(object sender, RoutedEventArgs e)
         {
             if (RoomsListBox.SelectedItem is not RoomData selectedRoom)
@@ -112,16 +123,25 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>Triggers an immediate manual room-list refresh.</summary>
+        /// <param name="sender">Refresh button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnRefresh_Click(object sender, RoutedEventArgs e)
         {
             RefreshRooms();
         }
 
+        /// <summary>Enables the Join button only when a valid room is selected.</summary>
+        /// <param name="sender">Rooms ListBox source.</param>
+        /// <param name="e">Selection changed arguments.</param>
         private void RoomsListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             BtnJoinRoom.IsEnabled = RoomsListBox.SelectedItem != null;
         }
 
+        /// <summary>Stops auto-refresh and returns to the main menu.</summary>
+        /// <param name="sender">Back button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnBack_Click(object sender, RoutedEventArgs e)
         {
             _refreshTimer.Stop();
