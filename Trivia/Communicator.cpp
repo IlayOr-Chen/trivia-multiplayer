@@ -200,10 +200,11 @@ void Communicator::handleNewClient(SOCKET clientSocket)
 
 void Communicator::cleanupClient(SOCKET clientSocket)
 {
-    // Log out user and remove from any room if they disconnected unexpectedly.
+    // Log out user and remove from any active games/rooms if they disconnected unexpectedly.
     const std::string username = m_handlerFactory.getLoginManager().logoutBySocket(clientSocket);
     if (!username.empty())
     {
+        m_handlerFactory.getGameManager().removePlayerFromAllGames(username);
         m_handlerFactory.getRoomManager().removeUserFromAllRooms(username);
     }
 

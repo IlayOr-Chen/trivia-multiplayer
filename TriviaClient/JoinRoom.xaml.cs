@@ -1,111 +1,132 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
-using System.Net.Sockets;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
+using System.Windows.Threading;
 
 namespace TriviaClient
 {
     /// <summary>
-    /// Interaction logic for JoinRoom.xaml
+    /// Window listing open multiplayer rooms with automatic 3-second polling refresh (v3.0.0).
     /// </summary>
-    public partial class CurrRoom
-    {
-        public int roomId { get; set; }
-        public string name { get; set; }
-        public CurrRoom(int roomId, string name)
-        {
-            this.roomId = roomId;
-            this.name = name;
-        }
-    }
     public partial class JoinRoom : Window
     {
-        public ObservableCollection<CurrRoom> Rooms { get; set; }
-        private string loggedUsername;
+        private readonly string _loggedUsername;
+        private readonly ObservableCollection<RoomData> _rooms = new ObservableCollection<RoomData>();
+        private readonly DispatcherTimer _refreshTimer;
+
         public JoinRoom(string loggedUsername)
         {
-            int i = 0;
-
             InitializeComponent();
-            showLoggedUser.Content = loggedUsername;
-            this.loggedUsername = loggedUsername;
+            _loggedUsername = loggedUsername;
+            ShowLoggedUser.Text = $"Player: {loggedUsername}";
+            RoomsListBox.ItemsSource = _rooms;
 
-            Rooms = new ObservableCollection<CurrRoom>();
-            RoomsListBox.ItemsSource = Rooms;
-
-            string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeGetRoomsRequest());
-            GetRoomsResponse getRoomsRes = JsonResponseDeserializer.DeserializeGetRoomsResponse(data);
-
-            if (getRoomsRes != null && getRoomsRes.rooms != null)
+            _refreshTimer = new DispatcherTimer
             {
-                // print all the rooms names
-                for (i = 0; i < getRoomsRes.rooms.Count; i++)
+                Interval = TimeSpan.FromMilliseconds(ProtocolConstants.LobbyRefreshIntervalMs)
+            };
+            _refreshTimer.Tick += (_, _) => RefreshRooms();
+
+            Closed += (_, _) => _refreshTimer.Stop();
+
+            RefreshRooms();
+            _refreshTimer.Start();
+        }
+
+        /// <summary>
+        /// Queries the server for open rooms while preserving the user's current room selection if still present.
+        /// </summary>
+        private void RefreshRooms()
+        {
+            try
+            {
+                int? previouslySelectedId = (RoomsListBox.SelectedItem as RoomData)?.id;
+
+                ServerPacket packet = NetworkClient.Instance.SendAndReceive(RequestCode.GetRooms);
+                if (packet.Code == ResponseCode.Error)
                 {
-                    Rooms.Add(new CurrRoom(getRoomsRes.rooms[i].id, getRoomsRes.rooms[i].name));
+                    ErrorResponse err = JsonResponseDeserializer.Deserialize<ErrorResponse>(packet.Payload);
+                    ErrorMsgText.Text = err.message;
+                    return;
                 }
+
+                GetRoomsResponse res = JsonResponseDeserializer.Deserialize<GetRoomsResponse>(packet.Payload);
+                _rooms.Clear();
+                foreach (RoomData room in res.rooms)
+                {
+                    _rooms.Add(room);
+                }
+
+                EmptyStateText.Visibility = _rooms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+                if (previouslySelectedId.HasValue)
+                {
+                    foreach (RoomData room in _rooms)
+                    {
+                        if (room.id == previouslySelectedId.Value)
+                        {
+                            RoomsListBox.SelectedItem = room;
+                            break;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _refreshTimer.Stop();
+                ErrorMsgText.Text = $"Failed to refresh rooms: {ex.Message}";
             }
         }
 
-        private void btnJoinRoom_Click(object sender, RoutedEventArgs e)
+        private void BtnJoinRoom_Click(object sender, RoutedEventArgs e)
         {
-            CurrRoom selectedRoom = RoomsListBox.SelectedItem as CurrRoom;
-
-            if (selectedRoom != null)
+            if (RoomsListBox.SelectedItem is not RoomData selectedRoom)
             {
-                JoinRoomRequest req = new JoinRoomRequest
-                {
-                    roomId = selectedRoom.roomId
-                };
+                return;
+            }
 
-                string data = (Application.Current.MainWindow as MainWindow).sendAndRecieve(JsonRequestSerializer.SerializeJoinRoomRequest(req));
-                int code = JsonResponseDeserializer.bitsToInt(data.Substring(0, 8));
+            try
+            {
+                _refreshTimer.Stop();
+                var req = new JoinRoomRequest { roomId = selectedRoom.id };
+                ServerPacket packet = NetworkClient.Instance.SendAndReceive(
+                    RequestCode.JoinRoom,
+                    JsonRequestSerializer.Serialize(req));
 
-                if (code == (int)Responses.ERROR)
+                if (packet.Code == ResponseCode.Error)
                 {
-                    errorMsg.Content = "You can't join to room " + selectedRoom.name;
+                    ErrorResponse err = JsonResponseDeserializer.Deserialize<ErrorResponse>(packet.Payload);
+                    ErrorMsgText.Text = err.message;
+                    _refreshTimer.Start();
+                    return;
                 }
-                else
-                {
-                    Room room = new Room(loggedUsername, false);
-                    room.Show();
-                    this.Close();
-                }
+
+                var roomWindow = new Room(_loggedUsername, isAdmin: false);
+                roomWindow.Show();
+                Close();
+            }
+            catch (Exception ex)
+            {
+                ErrorMsgText.Text = $"Could not join room: {ex.Message}";
             }
         }
 
-        private void btnRefresh_Click(object sender, RoutedEventArgs e)
+        private void BtnRefresh_Click(object sender, RoutedEventArgs e)
         {
-            JoinRoom room = new JoinRoom(loggedUsername);
-            room.Show();
-            this.Close();
+            RefreshRooms();
         }
 
         private void RoomsListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (RoomsListBox.SelectedItem != null)
-            {
-                btnJoinRoom.IsEnabled = true; 
-            }
-            else
-            {
-                btnJoinRoom.IsEnabled = false; 
-            }
+            BtnJoinRoom.IsEnabled = RoomsListBox.SelectedItem != null;
         }
-        private void btnBack_Click(object sender, RoutedEventArgs e)
+
+        private void BtnBack_Click(object sender, RoutedEventArgs e)
         {
-            (Application.Current.MainWindow as MainWindow).Show();
-            this.Close();
+            _refreshTimer.Stop();
+            Application.Current.MainWindow?.Show();
+            Close();
         }
     }
 }

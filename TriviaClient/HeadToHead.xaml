@@ -1,0 +1,29 @@
+<Window x:Class="TriviaClient.HeadToHead"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Head-to-Head (1v1) - Trivia" Height="420" Width="560"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanMinimize">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="Head-to-Head (1v1)" FontSize="24" FontWeight="Bold"/>
+            <TextBlock x:Name="ShowLoggedUser" FontSize="13" Foreground="#60A5FA" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        </Grid>
+
+        <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" CornerRadius="10" Padding="24" BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <TextBlock x:Name="StatusTitleText" Text="Searching for opponent..." FontSize="22" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                <TextBlock x:Name="OpponentInfoText" Text="Waiting for another player to join 1v1 mode." FontSize="14" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
+                <TextBlock x:Name="CountdownText" FontSize="48" FontWeight="Bold" Foreground="#34D399" HorizontalAlignment="Center" Margin="0,18,0,0" Visibility="Collapsed"/>
+            </StackPanel>
+        </Border>
+
+        <Button Grid.Row="2" x:Name="BtnCancel" Content="Cancel Matchmaking" Style="{StaticResource DangerButton}" Width="180" Height="40" Margin="0,16,0,0" HorizontalAlignment="Center" Click="BtnCancel_Click"/>
+    </Grid>
+</Window>

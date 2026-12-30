@@ -46,6 +46,12 @@ private:
     /** @brief Creates a new room and transitions to RoomAdminRequestHandler. */
     RequestResult createRoom(const RequestInfo& reqInfo);
 
+    /** @brief Inserts a custom multiple-choice trivia question into the database (v4.0.1 bonus). */
+    RequestResult addQuestion(const RequestInfo& reqInfo);
+
+    /** @brief Enters or creates a 1v1 Head-to-Head matchmaking lobby (v4.0.1 bonus). */
+    RequestResult joinHeadToHead(const RequestInfo& reqInfo);
+
     /** @brief Creates an ErrorResponse keeping the client on MenuRequestHandler. */
     RequestResult createErrorResult(const std::string& msg);
 

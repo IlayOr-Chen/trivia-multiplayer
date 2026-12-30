@@ -17,7 +17,9 @@ bool MenuRequestHandler::isRequestRelevant(const RequestInfo& req)
            req.id == RequestId::GET_ROOMS ||
            req.id == RequestId::GET_PLAYERS_IN_ROOM ||
            req.id == RequestId::GET_PERSONAL_STATS ||
-           req.id == RequestId::GET_HIGH_SCORE;
+           req.id == RequestId::GET_HIGH_SCORE ||
+           req.id == RequestId::ADD_QUESTION ||
+           req.id == RequestId::JOIN_HEAD_TO_HEAD;
 }
 
 RequestResult MenuRequestHandler::handleRequest(const RequestInfo& req, SOCKET /*socket*/)
@@ -38,6 +40,10 @@ RequestResult MenuRequestHandler::handleRequest(const RequestInfo& req, SOCKET /
         return joinRoom(req);
     case RequestId::CREATE_ROOM:
         return createRoom(req);
+    case RequestId::ADD_QUESTION:
+        return addQuestion(req);
+    case RequestId::JOIN_HEAD_TO_HEAD:
+        return joinHeadToHead(req);
     default:
         return createErrorResult("Request is not relevant to MenuRequestHandler.");
     }
@@ -159,6 +165,60 @@ RequestResult MenuRequestHandler::createRoom(const RequestInfo& reqInfo)
     RequestResult reqResult;
     reqResult.response = JsonResponsePacketSerializer::serializeCreateRoomResponse(res);
     reqResult.newHandler = m_handlerFactory.createRoomAdminRequestHandler(m_user, roomId);
+    return reqResult;
+}
+
+RequestResult MenuRequestHandler::addQuestion(const RequestInfo& reqInfo)
+{
+    const AddQuestionRequest req = JsonRequestPacketDeserializer::deserializeAddQuestionRequest(reqInfo.buffer);
+
+    if (req.question.empty() || req.correctAnswer.empty() ||
+        req.wrongAnswer1.empty() || req.wrongAnswer2.empty() || req.wrongAnswer3.empty())
+    {
+        return createErrorResult("All question and answer fields must be non-empty.");
+    }
+
+    const bool inserted = m_handlerFactory.getDatabase()->addQuestion(
+        req.question,
+        req.correctAnswer,
+        req.wrongAnswer1,
+        req.wrongAnswer2,
+        req.wrongAnswer3);
+
+    if (!inserted)
+    {
+        return createErrorResult("Failed to save question to database.");
+    }
+
+    AddQuestionResponse res;
+    res.status = Protocol::STATUS_OK;
+
+    RequestResult reqResult;
+    reqResult.response = JsonResponsePacketSerializer::serializeAddQuestionResponse(res);
+    reqResult.newHandler = this;
+    return reqResult;
+}
+
+RequestResult MenuRequestHandler::joinHeadToHead(const RequestInfo& /*reqInfo*/)
+{
+    bool isAdmin = false;
+    const unsigned int roomId = m_handlerFactory.getRoomManager().joinOrCreateHeadToHeadRoom(m_user, isAdmin);
+    if (roomId == Protocol::INVALID_ROOM_ID)
+    {
+        return createErrorResult("Unable to enter Head-to-Head matchmaking.");
+    }
+
+    JoinHeadToHeadResponse res;
+    res.status = Protocol::STATUS_OK;
+    res.roomId = roomId;
+    res.isAdmin = isAdmin;
+    res.isMatched = !isAdmin;
+
+    RequestResult reqResult;
+    reqResult.response = JsonResponsePacketSerializer::serializeJoinHeadToHeadResponse(res);
+    reqResult.newHandler = isAdmin
+        ? static_cast<IRequestHandler*>(m_handlerFactory.createRoomAdminRequestHandler(m_user, roomId))
+        : static_cast<IRequestHandler*>(m_handlerFactory.createRoomMemberRequestHandler(m_user, roomId));
     return reqResult;
 }
 

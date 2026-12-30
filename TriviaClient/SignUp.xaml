@@ -1,32 +1,47 @@
 ﻿<Window x:Class="TriviaClient.SignUp"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:TriviaClient"
-        mc:Ignorable="d"
-        Title="Trivia" Height="500" Width="700"
-        WindowStartupLocation="CenterScreen">
-    <Grid>
-        <Button Name="btnBack" Click="btnBack_Click" Content="Back" FontSize="20" HorizontalAlignment="Left" Margin="574,41,0,0" VerticalAlignment="Top" Height="36" Width="71" Foreground="Black"/>
+        Title="Create Account - Trivia" Height="640" Width="620"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="CanMinimize">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,165,0,0">
-            <StackPanel Orientation="Horizontal">
-                <Label Content="Username" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
-                <TextBox x:Name="UsernameTextBox" Width="200" Margin="10" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal">
-                <Label Content="Password  " FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
-                <TextBox x:Name="PasswordBox" Width="200" Margin="10"/>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal">
-                <Label Content="Email         " FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
-                <TextBox x:Name="EmailTextBox" Width="200" Margin="10"/>
-            </StackPanel>
-        </StackPanel>
-        <Label Content="" FontSize="15" FontFamily="Century Gothic" Name="errorMsg" HorizontalAlignment="Center" Margin="0,291,0,0" VerticalAlignment="Top" Foreground="Red" RenderTransformOrigin="0.398,0.517"/>
+        <Grid Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="Create Account" FontSize="24" FontWeight="Bold"/>
+            <Button x:Name="BtnBack" Content="Back" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Right" Width="80" Click="BtnBack_Click"/>
+        </Grid>
 
-        <Button Name="btnSignUp" Click="btnSignUp_Click" Content="OK" FontSize="30" Margin="0,331,0,0" VerticalAlignment="Top" Width="85"/>
+        <Border Grid.Row="1" Background="{StaticResource SurfaceBrush}" CornerRadius="10" Padding="22" BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock Text="Username (2-32 letters, digits, underscores)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="UsernameTextBox" Margin="0,0,0,10"/>
+
+                    <TextBlock Text="Password (min 8 chars: uppercase, lowercase, digit, symbol !@#$%^&amp;*)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <PasswordBox x:Name="PasswordInputBox" Margin="0,0,0,10"/>
+
+                    <TextBlock Text="Email (e.g., player@example.com)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="EmailTextBox" Margin="0,0,0,10"/>
+
+                    <TextBlock Text="Address (Street, Apt, City — e.g., Herzl, 12, Tel Aviv)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="AddressTextBox" Margin="0,0,0,10"/>
+
+                    <TextBlock Text="Phone (e.g., 050-1234567 or 03-1234567)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="PhoneTextBox" Margin="0,0,0,10"/>
+
+                    <TextBlock Text="Birth Date (DD/MM/YYYY or DD.MM.YYYY)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="BirthDateTextBox" Margin="0,0,0,12"/>
+
+                    <TextBlock x:Name="ErrorMsgText" Foreground="#F87171" FontSize="13" TextWrapping="Wrap" MinHeight="22"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <Button Grid.Row="2" x:Name="BtnSignUp" Content="Register" Height="42" Margin="0,16,0,0" Click="BtnSignUp_Click"/>
     </Grid>
-
 </Window>

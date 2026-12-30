@@ -1,271 +1,212 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.IO;
-using System.Linq;
-using System.Net;
-using System.Net.Sockets;
-using System.Security.Permissions;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace TriviaClient
 {
     /// <summary>
-    /// Interaction logic for MainWindow.xaml
+    /// Primary application window hosting authentication and the main multiplayer menu.
     /// </summary>
-    enum Responses
-    {
-        ERROR = 250,
-        LOGIN = 201,
-        SIGNUP = 151,
-        LOGOUT = 11,
-        GET_ROOMS = 21,
-        GET_PLAYERS_IN_ROOM = 31,
-        GET_HIGH_SCORE = 41,
-        GET_PERSONAL_STATS = 51,
-        JOIN_ROOM = 61,
-        CREATE_ROOM = 71,
-        CLOSE_ROOM = 81,
-        START_GAME = 91,
-        GET_ROOM_STATE = 101,
-        LEAVE_ROOM = 111
-    }
-
-    public class Communicator : BackgroundWorker
-    {
-        public NetworkStream clientStream { get; set; }
-        public TcpClient client {  get; set; }
-    }
     public partial class MainWindow : Window
     {
-        private string loggedUsername = "";
-        private Communicator background_worker = new Communicator();
-        private const string IP = "127.0.0.1";
-        private const int PORT = 5732;
-        private bool isConnected = true;
+        private string _loggedUsername = string.Empty;
 
         public MainWindow()
         {
             InitializeComponent();
-
-            background_worker.WorkerSupportsCancellation = true;
-            background_worker.WorkerReportsProgress = true;
-
-            background_worker.DoWork += background_worker_DoWork;
-            background_worker.RunWorkerAsync();
+            Closed += MainWindow_Closed;
+            ConnectToServer();
         }
 
-        private void background_worker_DoWork(object sender, DoWorkEventArgs e)
+        /// <summary>
+        /// Connects to the Trivia server on startup and updates the status indicator.
+        /// </summary>
+        private void ConnectToServer()
         {
             try
             {
-                TcpClient client = new TcpClient();
-                IPEndPoint serverEndPoint = new IPEndPoint(IPAddress.Parse(IP), PORT);
-                client.Connect(serverEndPoint); 
-                NetworkStream clientStream = client.GetStream();
-
-                background_worker.clientStream = clientStream;
-                background_worker.client = client;
-
-                while (isConnected) {}
-
-                clientStream.Close();
-                client.Close();
+                NetworkClient.Instance.Connect();
+                ConnectionStatusText.Text = $"Connected to {ProtocolConstants.DefaultServerIp}:{ProtocolConstants.DefaultServerPort}";
             }
             catch (Exception ex)
             {
-                MessageBox.Show("No Connection With The Server");
-                Application.Current.Dispatcher.InvokeAsync(() => { Close(); });
+                ConnectionStatusText.Text = "Disconnected";
+                MessageBox.Show(
+                    $"Could not connect to the Trivia server ({ProtocolConstants.DefaultServerIp}:{ProtocolConstants.DefaultServerPort}).\n\n{ex.Message}",
+                    "Connection Error",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+                Close();
             }
         }
 
-        public string sendAndRecieve(string req)
+        /// <summary>
+        /// Updates the footer badge showing the active transport security mode.
+        /// </summary>
+        /// <param name="description">Human-readable protocol/encryption label.</param>
+        public void SetProtocolStatus(string description)
         {
+            EncryptionBadgeText.Text = description;
+        }
+
+        private void BtnLogin_Click(object sender, RoutedEventArgs e)
+        {
+            string username = UsernameTextBox.Text.Trim();
+            string password = PasswordInputBox.Password;
+
+            if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
+            {
+                ErrorMsgText.Text = "Please enter both username and password.";
+                return;
+            }
+
             try
             {
-                byte[] buffer = new ASCIIEncoding().GetBytes(req);
-                background_worker.clientStream.Write(buffer, 0, buffer.Length);
-                background_worker.clientStream.Flush();
-                buffer = new byte[4096];
-                int bytesRead = background_worker.clientStream.Read(buffer, 0, 4096);
+                var req = new LoginRequest { username = username, password = password };
+                ServerPacket packet = NetworkClient.Instance.SendAndReceive(
+                    RequestCode.Login,
+                    JsonRequestSerializer.Serialize(req));
 
-                if(bytesRead == 0)
+                if (packet.Code == ResponseCode.Error)
                 {
-                    MessageBox.Show("There was an error with the connection with the server");
+                    ErrorResponse err = JsonResponseDeserializer.Deserialize<ErrorResponse>(packet.Payload);
+                    ErrorMsgText.Text = err.message;
+                    return;
                 }
 
-                string receivedData = System.Text.Encoding.UTF8.GetString(buffer, 0, bytesRead);
-
-                return receivedData;
+                _loggedUsername = username;
+                ErrorMsgText.Text = string.Empty;
+                MenuErrorText.Text = string.Empty;
+                SetAuthenticatedUi(true);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error communicating with server: " + ex.Message);
-                return "";
+                ErrorMsgText.Text = $"Communication error: {ex.Message}";
             }
         }
-        public string ReceiveResponse()
+
+        private void BtnSignOut_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                byte[] buffer = new byte[4096];
-
-                background_worker.clientStream.ReadTimeout = 200;
-
-                int bytesRead = background_worker.clientStream.Read(buffer, 0, 4096);
-
-                if (bytesRead == 0)
+                ServerPacket packet = NetworkClient.Instance.SendAndReceive(RequestCode.Logout);
+                if (packet.Code == ResponseCode.Error)
                 {
-                    return "";
+                    ErrorResponse err = JsonResponseDeserializer.Deserialize<ErrorResponse>(packet.Payload);
+                    MenuErrorText.Text = err.message;
+                    return;
                 }
 
-                return System.Text.Encoding.UTF8.GetString(buffer, 0, bytesRead);
-            }
-            catch (IOException)
-            {
-                // Timeout occurred while waiting for server response
-                return "";
+                _loggedUsername = string.Empty;
+                PasswordInputBox.Clear();
+                SetAuthenticatedUi(false);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error receiving a message from server: " + ex.Message);
-                return "";
+                MenuErrorText.Text = $"Logout error: {ex.Message}";
             }
         }
-        public void SendRequest(string req)
+
+        private void BtnSignUp_Click(object sender, RoutedEventArgs e)
+        {
+            var signUpWindow = new SignUp();
+            signUpWindow.Show();
+            Hide();
+        }
+
+        private void BtnCreateRoom_Click(object sender, RoutedEventArgs e)
+        {
+            var createRoomWindow = new CreateRoom(_loggedUsername);
+            createRoomWindow.Show();
+            Hide();
+        }
+
+        private void BtnJoinRoom_Click(object sender, RoutedEventArgs e)
+        {
+            var joinRoomWindow = new JoinRoom(_loggedUsername);
+            joinRoomWindow.Show();
+            Hide();
+        }
+
+        private void BtnHeadToHead_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                byte[] buffer = new ASCIIEncoding().GetBytes(req);
-                background_worker.clientStream.Write(buffer, 0, buffer.Length);
-                background_worker.clientStream.Flush();
+                ServerPacket packet = NetworkClient.Instance.SendAndReceive(RequestCode.JoinHeadToHead);
+                if (packet.Code == ResponseCode.Error)
+                {
+                    ErrorResponse err = JsonResponseDeserializer.Deserialize<ErrorResponse>(packet.Payload);
+                    MenuErrorText.Text = err.message;
+                    return;
+                }
+
+                JoinHeadToHeadResponse res = JsonResponseDeserializer.Deserialize<JoinHeadToHeadResponse>(packet.Payload);
+                MenuErrorText.Text = string.Empty;
+
+                var h2hWindow = new HeadToHead(_loggedUsername, res.isAdmin);
+                h2hWindow.Show();
+                Hide();
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error sending a message to server: " + ex.Message);
+                MenuErrorText.Text = $"Matchmaking error: {ex.Message}";
             }
         }
 
-        private void btnLogin_Click(object sender, RoutedEventArgs e)
+        private void BtnAddQuestion_Click(object sender, RoutedEventArgs e)
         {
-            if (UsernameTextBox.Text == "" || PasswordBox.Text == "")
-                errorMsg.Content = "Please fill all fields";
-            else
-            {
-                LoginRequest loginRequest = new LoginRequest
-                {
-                    username = UsernameTextBox.Text,
-                    password = PasswordBox.Text
-                };
-
-                string data = sendAndRecieve(JsonRequestSerializer.SerializeLoginRequest(loginRequest));
-                int code = JsonResponseDeserializer.bitsToInt(data.Substring(0, 8));
-
-                if(code == (int)Responses.ERROR)
-                    errorMsg.Content = "Wrong details";
-                else
-                {
-                    loggedUsername = UsernameTextBox.Text;
-                    errorMsg.Content = "";
-
-                    loginStackPanel.Visibility = Visibility.Hidden;
-                    showLoggedUser.Content = loggedUsername;
-                    helloLoggedUser.Content = "Hello " + loggedUsername;
-                    btnJoinRoom.IsEnabled = true;
-                    btnCreateRoom.IsEnabled = true;
-                    btnStats.IsEnabled = true;
-                    btnHighScores.IsEnabled = true;
-                    btnSignUp.Visibility = Visibility.Collapsed;
-                    btnSignOut.Visibility = Visibility.Visible;
-                }
-            }
+            var addQuestionWindow = new AddQuestion(_loggedUsername);
+            addQuestionWindow.Show();
+            Hide();
         }
-        private void btnQuit_Click(object sender, RoutedEventArgs e)
+
+        private void BtnStats_Click(object sender, RoutedEventArgs e)
         {
-            isConnected = false;
+            var statsWindow = new Statistics(_loggedUsername);
+            statsWindow.Show();
+            Hide();
+        }
+
+        private void BtnHighScores_Click(object sender, RoutedEventArgs e)
+        {
+            var highScoresWindow = new HighScores(_loggedUsername);
+            highScoresWindow.Show();
+            Hide();
+        }
+
+        private void BtnQuit_Click(object sender, RoutedEventArgs e)
+        {
             Close();
         }
 
-        private void btnSignUp_Click(object sender, RoutedEventArgs e)
+        private void MainWindow_Closed(object? sender, EventArgs e)
         {
-            SignUp signUpWindow = new SignUp();
-            signUpWindow.Show();
-            this.Hide();
+            NetworkClient.Instance.Disconnect();
+            Application.Current.Shutdown();
         }
 
-        private void btnCreateRoom_Click(object sender, RoutedEventArgs e)
+        private void SetAuthenticatedUi(bool authenticated)
         {
-            CreateRoom createRoomWindow = new CreateRoom(loggedUsername);
-            createRoomWindow.Show();
-            this.Hide();
+            LoginPanel.Visibility = authenticated ? Visibility.Collapsed : Visibility.Visible;
+            MenuPanel.Visibility = authenticated ? Visibility.Visible : Visibility.Collapsed;
+            BtnSignOut.Visibility = authenticated ? Visibility.Visible : Visibility.Collapsed;
+            LoggedUserBadge.Text = authenticated ? $"Player: {_loggedUsername}" : string.Empty;
+            WelcomeBannerText.Text = authenticated ? $"Welcome, {_loggedUsername}" : "Welcome";
         }
 
-        private void btnJoinRoom_Click(object sender, RoutedEventArgs e)
-        {
-            JoinRoom joinRoomWindow = new JoinRoom(loggedUsername);
-            joinRoomWindow.Show();
-            this.Hide();
-        }
-
-        private void btnStats_Click(object sender, RoutedEventArgs e)
-        {
-            Statistics statsWindow = new Statistics(loggedUsername);
-            statsWindow.Show();
-            this.Hide();
-        }
-
-        private void btnHighScores_Click(object sender, RoutedEventArgs e)
-        {
-            HighScores highScoresWindow = new HighScores(loggedUsername);
-            highScoresWindow.Show();
-            this.Hide();
-        }
-
-        private void btnSignOut_Click(object sender, RoutedEventArgs e)
-        {
-            string data = sendAndRecieve(JsonRequestSerializer.SerializeLogoutRequest());
-            int code = JsonResponseDeserializer.bitsToInt(data.Substring(0, 8));
-
-            if (code == (int)Responses.ERROR)
-                MessageBox.Show("There was an error, please try again.");
-            else
-            {
-                loggedUsername = "";
-
-                loginStackPanel.Visibility = Visibility.Visible;
-                showLoggedUser.Content = "";
-                helloLoggedUser.Content = "";
-                btnJoinRoom.IsEnabled = false;
-                btnCreateRoom.IsEnabled = false;
-                btnStats.IsEnabled = false;
-                btnHighScores.IsEnabled = false;
-                btnSignUp.Visibility = Visibility.Visible;
-                btnSignOut.Visibility = Visibility.Collapsed;
-            }
-        }
         private void UsernameTextBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter)
             {
-                PasswordBox.Focus();
+                PasswordInputBox.Focus();
             }
         }
 
-        private void PasswordBox_KeyDown(object sender, KeyEventArgs e)
+        private void PasswordInputBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter)
             {
-                btnLogin_Click(sender, e);
+                BtnLogin_Click(sender, e);
             }
         }
     }

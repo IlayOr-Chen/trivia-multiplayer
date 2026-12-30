@@ -50,6 +50,20 @@ public:
      */
     static CreateRoomRequest deserializeCreateRoomRequest(const std::vector<unsigned char>& buffer);
 
+    /**
+     * @brief Deserializes a SUBMIT_ANSWER request payload (v4.0.0).
+     * @param buffer Raw UTF-8 JSON payload bytes.
+     * @return Populated SubmitAnswerRequest struct.
+     */
+    static SubmitAnswerRequest deserializeSubmitAnswerRequest(const std::vector<unsigned char>& buffer);
+
+    /**
+     * @brief Deserializes an ADD_QUESTION request payload (v4.0.1 bonus).
+     * @param buffer Raw UTF-8 JSON payload bytes.
+     * @return Populated AddQuestionRequest struct.
+     */
+    static AddQuestionRequest deserializeAddQuestionRequest(const std::vector<unsigned char>& buffer);
+
 private:
     /**
      * @brief Parses a raw byte buffer as a UTF-8 JSON object.

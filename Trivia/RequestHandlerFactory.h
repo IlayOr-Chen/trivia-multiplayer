@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameManager.h"
+#include "GameRequestHandler.h"
 #include "IDatabase.h"
 #include "LoginManager.h"
 #include "LoginRequestHandler.h"
@@ -50,6 +52,14 @@ public:
      */
     RoomMemberRequestHandler* createRoomMemberRequestHandler(const LoggedUser& user, unsigned int roomId);
 
+    /**
+     * @brief Creates a new GameRequestHandler for a player entering an active game (v4.0.0).
+     * @param user Participating player.
+     * @param game Shared pointer to the active Game session.
+     * @return Newly allocated GameRequestHandler owned by Communicator.
+     */
+    GameRequestHandler* createGameRequestHandler(const LoggedUser& user, std::shared_ptr<Game> game);
+
     /** @brief Returns the shared LoginManager reference. */
     LoginManager& getLoginManager();
 
@@ -59,6 +69,9 @@ public:
     /** @brief Returns the shared RoomManager reference. */
     RoomManager& getRoomManager();
 
+    /** @brief Returns the shared GameManager reference (v4.0.0). */
+    GameManager& getGameManager();
+
     /** @brief Returns the underlying database interface pointer. */
     IDataBase* getDatabase() const;
 
@@ -67,4 +80,5 @@ private:
     LoginManager m_loginManager;
     RoomManager m_roomManager;
     StatisticsManager m_statisticsManager;
+    GameManager m_gameManager;
 };

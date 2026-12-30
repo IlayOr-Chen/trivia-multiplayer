@@ -85,6 +85,26 @@ struct CreateRoomRequest
 };
 
 /**
+ * @brief Payload for a SUBMIT_ANSWER request during gameplay (v4.0.0).
+ */
+struct SubmitAnswerRequest
+{
+    unsigned int answerId = 0;
+};
+
+/**
+ * @brief Payload for an ADD_QUESTION request adding a custom trivia question (v4.0.1 bonus).
+ */
+struct AddQuestionRequest
+{
+    std::string question;
+    std::string correctAnswer;
+    std::string wrongAnswer1;
+    std::string wrongAnswer2;
+    std::string wrongAnswer3;
+};
+
+/**
  * @brief Result returned by a request handler after processing a client packet.
  */
 struct RequestResult
