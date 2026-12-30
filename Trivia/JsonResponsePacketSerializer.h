@@ -1,36 +1,69 @@
 #pragma once
-#include <iostream>
-#include <vector>
-#include <string>
-#include "json.hpp"
-#include "Responses.h"
 
-#define DATA_LENGTH_BYTES 4
-#define NUM_OF_BITS 8
+#include <cstdint>
+#include <string>
+#include <vector>
+#include "json.hpp"
+#include "ProtocolConstants.h"
+#include "Responses.h"
 
 using json = nlohmann::json;
 
+/**
+ * @brief Static utility class that serializes server response structs into binary protocol frames.
+ *
+ * Wire format: [1-byte ResponseCode][4-byte big-endian uint32 payload length][UTF-8 JSON payload].
+ */
 class JsonResponsePacketSerializer
 {
 public:
-	static std::vector<unsigned char> serializeLoginResponse(const LoginResponse res);
-	static std::vector<unsigned char> serializeSignupResponse(const SignupResponse res);
-	static std::vector<unsigned char> serializeErrorResponse(const ErrorResponse res);
+    /** @brief Serializes a LoginResponse packet. */
+    static std::vector<unsigned char> serializeLoginResponse(const LoginResponse& res);
 
-	static std::vector<unsigned char> serializeLogoutResponse(const LogoutResponse res);
-	static std::vector<unsigned char> serializeGetRoomsResponse(const GetRoomsResponse res);
-	static std::vector<unsigned char> serializeGetPlayersInRoomResponse(const GetPlayersInRoomResponse res);
-	static std::vector<unsigned char> serializeGetHighScoreResponse(const GetHighScoreResponse res);
-	static std::vector<unsigned char> serializeGetPersonalStatsResponse(const GetPersonalStatsResponse res);
-	static std::vector<unsigned char> serializeJoinRoomResponse(const JoinRoomResponse res);
-	static std::vector<unsigned char> serializeCreateRoomResponse(const CreateRoomResponse res);
-	static std::vector<unsigned char> serializeCloseRoomResponse(const CloseRoomResponse res);
-	static std::vector<unsigned char> serializeStartGameResponse(const StartGameResponse res);
-	static std::vector<unsigned char> serializeGetRoomStateResponse(const GetRoomStateResponse res);
-	static std::vector<unsigned char> serializeLeaveRoomResponse(const LeaveRoomResponse res);
+    /** @brief Serializes a SignupResponse packet. */
+    static std::vector<unsigned char> serializeSignupResponse(const SignupResponse& res);
 
-private:
-	template <typename T>
-	static void convertToBinary(std::vector<unsigned char>& buff, const T numToConvert, const int numOfBits);
-	static void pushToBuff(std::vector<unsigned char>& buff, const int code, const std::string jsonStr);
+    /** @brief Serializes an ErrorResponse packet with a descriptive error message. */
+    static std::vector<unsigned char> serializeErrorResponse(const ErrorResponse& res);
+
+    /** @brief Serializes a LogoutResponse packet. */
+    static std::vector<unsigned char> serializeLogoutResponse(const LogoutResponse& res);
+
+    /** @brief Serializes a GetRoomsResponse packet containing all joinable rooms. */
+    static std::vector<unsigned char> serializeGetRoomsResponse(const GetRoomsResponse& res);
+
+    /** @brief Serializes a GetPlayersInRoomResponse packet. */
+    static std::vector<unsigned char> serializeGetPlayersInRoomResponse(const GetPlayersInRoomResponse& res);
+
+    /** @brief Serializes a GetHighScoreResponse packet. */
+    static std::vector<unsigned char> serializeGetHighScoreResponse(const GetHighScoreResponse& res);
+
+    /** @brief Serializes a GetPersonalStatsResponse packet. */
+    static std::vector<unsigned char> serializeGetPersonalStatsResponse(const GetPersonalStatsResponse& res);
+
+    /** @brief Serializes a JoinRoomResponse packet. */
+    static std::vector<unsigned char> serializeJoinRoomResponse(const JoinRoomResponse& res);
+
+    /** @brief Serializes a CreateRoomResponse packet. */
+    static std::vector<unsigned char> serializeCreateRoomResponse(const CreateRoomResponse& res);
+
+    /** @brief Serializes a CloseRoomResponse packet. */
+    static std::vector<unsigned char> serializeCloseRoomResponse(const CloseRoomResponse& res);
+
+    /** @brief Serializes a StartGameResponse packet. */
+    static std::vector<unsigned char> serializeStartGameResponse(const StartGameResponse& res);
+
+    /** @brief Serializes a GetRoomStateResponse packet. */
+    static std::vector<unsigned char> serializeGetRoomStateResponse(const GetRoomStateResponse& res);
+
+    /** @brief Serializes a LeaveRoomResponse packet. */
+    static std::vector<unsigned char> serializeLeaveRoomResponse(const LeaveRoomResponse& res);
+
+    /**
+     * @brief Builds a framed binary packet: [1B code][4B big-endian length][payload bytes].
+     * @param code Protocol response opcode.
+     * @param payload Raw payload string (UTF-8 JSON or encrypted bytes).
+     * @return Framed byte vector ready for TCP transmission.
+     */
+    static std::vector<unsigned char> buildPacket(uint8_t code, const std::string& payload);
 };

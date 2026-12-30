@@ -1,29 +1,36 @@
 #pragma once
-#include "IRequestHandler.h"
-#include "RequestHandlerFactory.h"
-#include "RoomManager.h"
 
-class RequestHandlerFactory;
+#include "BaseRoomRequestHandler.h"
 
-class RoomMemberRequestHandler : public IRequestHandler
+/**
+ * @brief Request handler for a non-admin player waiting inside a room lobby.
+ *
+ * Supports leaving the room and polling room state (including auto-exit on admin close).
+ */
+class RoomMemberRequestHandler : public BaseRoomRequestHandler
 {
 public:
-	RoomMemberRequestHandler(RequestHandlerFactory& factory, LoggedUser user, Room& room, RoomManager& roomManager, std::map<SOCKET, IRequestHandler*>& clients);
-	virtual bool isRequestRelevant(RequestInfo req) override;
-	virtual RequestResult handleRequest(RequestInfo req, SOCKET socket) override;
+    /**
+     * @brief Constructs a RoomMemberRequestHandler.
+     * @param factory Reference to the handler factory.
+     * @param user Room member user.
+     * @param roomId Identifier of the joined room.
+     * @param roomManager Reference to the shared RoomManager.
+     */
+    RoomMemberRequestHandler(
+        RequestHandlerFactory& factory,
+        LoggedUser user,
+        unsigned int roomId,
+        RoomManager& roomManager);
 
-	RequestResult leaveRoom(RequestInfo reqInfo);
-	RequestResult getRoomState(RequestInfo reqInfo);
+    bool isRequestRelevant(const RequestInfo& req) override;
+    RequestResult handleRequest(const RequestInfo& req, SOCKET socket) override;
 
 private:
-	RequestResult errorResult(std::string msg, RequestResult req);
-
-	RequestHandlerFactory& m_handlerFactory;
-	RoomManager& m_roomManager;
-
-	Room& m_room;
-	LoggedUser m_user;
-
-	std::map<SOCKET, IRequestHandler*>& m_clients;
-
+    /**
+     * @brief Removes the player from the room and returns them to the main menu.
+     * @param reqInfo Incoming request metadata.
+     * @return LeaveRoomResponse paired with MenuRequestHandler.
+     */
+    RequestResult leaveRoom(const RequestInfo& reqInfo);
 };

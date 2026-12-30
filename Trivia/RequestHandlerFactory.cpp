@@ -1,38 +1,53 @@
 #include "RequestHandlerFactory.h"
 
-RequestHandlerFactory::RequestHandlerFactory(IDataBase* db) : m_database(db), m_loginManager(db), m_roomManager(), m_StatisticsManager(db) {}
-
-MenuRequestHandler* RequestHandlerFactory::createMenuRequestHandler(LoggedUser user, std::map<SOCKET, IRequestHandler*>& clients)
+RequestHandlerFactory::RequestHandlerFactory(IDataBase* db)
+    : m_database(db),
+      m_loginManager(db),
+      m_roomManager(),
+      m_statisticsManager(db)
 {
-	return new MenuRequestHandler(*this, user, clients);
 }
 
-LoginRequestHandler* RequestHandlerFactory::createLoginRequestHandler(std::map<SOCKET, IRequestHandler*>& clients)
+LoginRequestHandler* RequestHandlerFactory::createLoginRequestHandler()
 {
-	return new LoginRequestHandler(*this, clients);
+    return new LoginRequestHandler(*this);
 }
 
-RoomAdminRequestHandler* RequestHandlerFactory::createRoomAdminRequestHandler(LoggedUser user, Room& room, std::map<SOCKET, IRequestHandler*>& clients)
+MenuRequestHandler* RequestHandlerFactory::createMenuRequestHandler(const LoggedUser& user)
 {
-	return new RoomAdminRequestHandler(*this, user, room, this->m_roomManager, clients);
+    return new MenuRequestHandler(*this, user);
 }
 
-RoomMemberRequestHandler* RequestHandlerFactory::createRoomMemberRequestHandler(LoggedUser user, Room& room, std::map<SOCKET, IRequestHandler*>& clients)
+RoomAdminRequestHandler* RequestHandlerFactory::createRoomAdminRequestHandler(
+    const LoggedUser& user,
+    unsigned int roomId)
 {
-	return new RoomMemberRequestHandler(*this, user, room, this->m_roomManager, clients);
+    return new RoomAdminRequestHandler(*this, user, roomId, m_roomManager);
+}
+
+RoomMemberRequestHandler* RequestHandlerFactory::createRoomMemberRequestHandler(
+    const LoggedUser& user,
+    unsigned int roomId)
+{
+    return new RoomMemberRequestHandler(*this, user, roomId, m_roomManager);
 }
 
 LoginManager& RequestHandlerFactory::getLoginManager()
 {
-	return this->m_loginManager;
+    return m_loginManager;
 }
 
 StatisticsManager& RequestHandlerFactory::getStatisticsManager()
 {
-	return this->m_StatisticsManager;
+    return m_statisticsManager;
 }
 
 RoomManager& RequestHandlerFactory::getRoomManager()
 {
-	return this->m_roomManager;
+    return m_roomManager;
+}
+
+IDataBase* RequestHandlerFactory::getDatabase() const
+{
+    return m_database;
 }

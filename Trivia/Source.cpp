@@ -1,23 +1,26 @@
 #pragma comment (lib, "ws2_32.lib")
 
-#include "WSAInitializer.h"
 #include "Server.h"
-#include <iostream>
+#include "WSAInitializer.h"
 #include <exception>
+#include <iostream>
 
+/**
+ * @brief Entry point for the Trivia multiplayer server.
+ * @return 0 on clean exit; 1 if a fatal exception occurs.
+ */
 int main()
 {
-	try
-	{
-		WSAInitializer wsaInit;
-		Server myServer;
+    try
+    {
+        WSAInitializer wsaInit;
+        Server::getInstance().run();
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "Fatal server error: " << e.what() << std::endl;
+        return 1;
+    }
 
-		myServer.run();
-	}
-	catch (std::exception& e)
-	{
-		std::cout << "Error occured: " << e.what() << std::endl;
-	}
-	system("PAUSE");
-	return 0;
+    return 0;
 }

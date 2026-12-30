@@ -1,29 +1,54 @@
 #pragma once
+
+#include <string>
 #include "IRequestHandler.h"
-#include "RequestHandlerFactory.h"
+#include "LoginManager.h"
 
 class RequestHandlerFactory;
 
+/**
+ * @brief Request handler for authenticated users navigating the main menu.
+ *
+ * Supports logout, browsing/creating/joining rooms, and viewing personal/global statistics.
+ */
 class MenuRequestHandler : public IRequestHandler
 {
 public:
-	MenuRequestHandler(RequestHandlerFactory& factory, LoggedUser user, std::map<SOCKET, IRequestHandler*>& clients);
-	virtual bool isRequestRelevant(RequestInfo req) override;
-	virtual RequestResult handleRequest(RequestInfo req, SOCKET socket) override;
+    /**
+     * @brief Constructs a MenuRequestHandler bound to a logged-in user.
+     * @param factory Reference to the handler factory.
+     * @param user Authenticated user session.
+     */
+    MenuRequestHandler(RequestHandlerFactory& factory, LoggedUser user);
 
-	RequestResult logout(RequestInfo reqInfo);
-	RequestResult getRooms(RequestInfo reqInfo);
-	RequestResult getPlayersInRoom(RequestInfo reqInfo);
-	RequestResult getPersonalStats(RequestInfo reqInfo);
-	RequestResult getHighScore(RequestInfo reqInfo);
-	RequestResult joinRoom(RequestInfo reqInfo);
-	RequestResult createRoom(RequestInfo reqInfo);
+    bool isRequestRelevant(const RequestInfo& req) override;
+    RequestResult handleRequest(const RequestInfo& req, SOCKET socket) override;
 
 private:
-	RequestResult errorResult(std::string msg, RequestResult req);
+    /** @brief Logs out the user and transitions back to LoginRequestHandler. */
+    RequestResult logout(const RequestInfo& reqInfo);
 
-	RequestHandlerFactory& m_handlerFactory;
-	LoggedUser m_user;
+    /** @brief Lists all currently open public rooms. */
+    RequestResult getRooms(const RequestInfo& reqInfo);
 
-	std::map<SOCKET, IRequestHandler*>& m_clients;
+    /** @brief Lists all player usernames currently inside a requested room. */
+    RequestResult getPlayersInRoom(const RequestInfo& reqInfo);
+
+    /** @brief Retrieves personal gameplay statistics for the current user. */
+    RequestResult getPersonalStats(const RequestInfo& reqInfo);
+
+    /** @brief Retrieves top global high scores. */
+    RequestResult getHighScore(const RequestInfo& reqInfo);
+
+    /** @brief Adds the user to a room and transitions to RoomMemberRequestHandler. */
+    RequestResult joinRoom(const RequestInfo& reqInfo);
+
+    /** @brief Creates a new room and transitions to RoomAdminRequestHandler. */
+    RequestResult createRoom(const RequestInfo& reqInfo);
+
+    /** @brief Creates an ErrorResponse keeping the client on MenuRequestHandler. */
+    RequestResult createErrorResult(const std::string& msg);
+
+    RequestHandlerFactory& m_handlerFactory;
+    LoggedUser m_user;
 };

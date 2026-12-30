@@ -1,187 +1,174 @@
 #include "MenuRequestHandler.h"
+#include "JsonRequestPacketDeserializer.h"
+#include "JsonResponsePacketSerializer.h"
+#include "ProtocolConstants.h"
+#include "RequestHandlerFactory.h"
 
-MenuRequestHandler::MenuRequestHandler(RequestHandlerFactory& factory, LoggedUser user, std::map<SOCKET, IRequestHandler*>& clients) : m_handlerFactory(factory), m_user(user), m_clients(clients) {}
-
-bool MenuRequestHandler::isRequestRelevant(RequestInfo req)
+MenuRequestHandler::MenuRequestHandler(RequestHandlerFactory& factory, LoggedUser user)
+    : m_handlerFactory(factory), m_user(std::move(user))
 {
-	return req.id == RequestId::LOGOUT || req.id == RequestId::CREATE_ROOM || req.id == RequestId::JOIN_ROOM || req.id == RequestId::GET_ROOMS || req.id == RequestId::GET_PLAYERS_IN_ROOM || req.id == RequestId::GET_PERSONAL_STATS || req.id == RequestId::GET_HIGH_SCORE;
 }
 
-RequestResult MenuRequestHandler::handleRequest(RequestInfo req, SOCKET socket)
+bool MenuRequestHandler::isRequestRelevant(const RequestInfo& req)
 {
-	switch (req.id)
-	{
-	case RequestId::LOGOUT:
-		return logout(req);
-		break;
-	case RequestId::GET_ROOMS:
-		return getRooms(req);
-		break;
-	case RequestId::GET_PLAYERS_IN_ROOM:
-		return getPlayersInRoom(req);
-		break;
-	case RequestId::GET_PERSONAL_STATS:
-		return getPersonalStats(req);
-		break;
-	case RequestId::GET_HIGH_SCORE:
-		return getHighScore(req);
-		break;
-	case RequestId::JOIN_ROOM:
-		return joinRoom(req);
-		break;
-	case RequestId::CREATE_ROOM:
-		return createRoom(req);
-		break;
-	default:
-		return RequestResult();
-	}
+    return req.id == RequestId::LOGOUT ||
+           req.id == RequestId::CREATE_ROOM ||
+           req.id == RequestId::JOIN_ROOM ||
+           req.id == RequestId::GET_ROOMS ||
+           req.id == RequestId::GET_PLAYERS_IN_ROOM ||
+           req.id == RequestId::GET_PERSONAL_STATS ||
+           req.id == RequestId::GET_HIGH_SCORE;
 }
 
-RequestResult MenuRequestHandler::logout(RequestInfo reqInfo)
+RequestResult MenuRequestHandler::handleRequest(const RequestInfo& req, SOCKET /*socket*/)
 {
-	RequestResult reqResult;
-
-	int code = this->m_handlerFactory.getLoginManager().logout(m_user.getUserName()); 
-
-	if (code == FAIL)
-	{
-		return errorResult("Logout failed", reqResult);
-	}
-
-	LogoutResponse res;
-	res.status = LOGOUT_RESPONSE;
-
-	reqResult.response = JsonResponsePacketSerializer::serializeLogoutResponse(res);
-	reqResult.newHandler = this->m_handlerFactory.createLoginRequestHandler(m_clients); 
-
-	return reqResult;
+    switch (req.id)
+    {
+    case RequestId::LOGOUT:
+        return logout(req);
+    case RequestId::GET_ROOMS:
+        return getRooms(req);
+    case RequestId::GET_PLAYERS_IN_ROOM:
+        return getPlayersInRoom(req);
+    case RequestId::GET_PERSONAL_STATS:
+        return getPersonalStats(req);
+    case RequestId::GET_HIGH_SCORE:
+        return getHighScore(req);
+    case RequestId::JOIN_ROOM:
+        return joinRoom(req);
+    case RequestId::CREATE_ROOM:
+        return createRoom(req);
+    default:
+        return createErrorResult("Request is not relevant to MenuRequestHandler.");
+    }
 }
 
-RequestResult MenuRequestHandler::getRooms(RequestInfo reqInfo)
+RequestResult MenuRequestHandler::logout(const RequestInfo& /*reqInfo*/)
 {
-	RequestResult reqResult;
+    const int code = m_handlerFactory.getLoginManager().logout(m_user.getUserName());
+    if (code != static_cast<int>(Protocol::STATUS_OK))
+    {
+        return createErrorResult("Logout failed.");
+    }
 
-	std::vector<RoomData> rooms = this->m_handlerFactory.getRoomManager().getRooms(); 
+    LogoutResponse res;
+    res.status = Protocol::STATUS_OK;
 
-	GetRoomsResponse res;
-	res.status = GET_ROOMS_RESPONSE;
-	res.rooms = rooms;
-
-	reqResult.response = JsonResponsePacketSerializer::serializeGetRoomsResponse(res);
-	reqResult.newHandler = this; 
-
-	return reqResult;
+    RequestResult reqResult;
+    reqResult.response = JsonResponsePacketSerializer::serializeLogoutResponse(res);
+    reqResult.newHandler = m_handlerFactory.createLoginRequestHandler();
+    return reqResult;
 }
 
-RequestResult MenuRequestHandler::getPlayersInRoom(RequestInfo reqInfo)
+RequestResult MenuRequestHandler::getRooms(const RequestInfo& /*reqInfo*/)
 {
-	RequestResult reqResult;
+    GetRoomsResponse res;
+    res.status = Protocol::STATUS_OK;
+    res.rooms = m_handlerFactory.getRoomManager().getRooms();
 
-	GetPlayersInRoomRequest req = JsonRequestPacketDeserializer::deserializeGetPlayersRequest(reqInfo.buffer);
-	std::vector<std::string> players = this->m_handlerFactory.getRoomManager().getRoom(req.roomId).getAllUsers();
-
-	GetPlayersInRoomResponse res;
-	res.status = GET_PLAYERS_IN_ROOM_RESPONSE;
-	res.players = players;
-
-	reqResult.response = JsonResponsePacketSerializer::serializeGetPlayersInRoomResponse(res);
-	reqResult.newHandler = this;
-
-	return reqResult;
+    RequestResult reqResult;
+    reqResult.response = JsonResponsePacketSerializer::serializeGetRoomsResponse(res);
+    reqResult.newHandler = this;
+    return reqResult;
 }
 
-RequestResult MenuRequestHandler::getPersonalStats(RequestInfo reqInfo)
+RequestResult MenuRequestHandler::getPlayersInRoom(const RequestInfo& reqInfo)
 {
-	RequestResult reqResult;
+    const GetPlayersInRoomRequest req = JsonRequestPacketDeserializer::deserializeGetPlayersRequest(reqInfo.buffer);
+    RoomData meta;
+    std::vector<std::string> players;
 
-	std::vector<std::string> stats = this->m_handlerFactory.getStatisticsManager().getUserStatistics(m_user.getUserName());
+    if (!m_handlerFactory.getRoomManager().getRoomSnapshot(req.roomId, meta, players))
+    {
+        return createErrorResult("Requested room does not exist.");
+    }
 
-	GetPersonalStatsResponse res;
-	res.status = GET_PERSONAL_STATS_RESPONSE;
-	res.statistics = stats;
+    GetPlayersInRoomResponse res;
+    res.status = Protocol::STATUS_OK;
+    res.players = std::move(players);
 
-	reqResult.response = JsonResponsePacketSerializer::serializeGetPersonalStatsResponse(res);
-	reqResult.newHandler = this;
-
-	return reqResult;
+    RequestResult reqResult;
+    reqResult.response = JsonResponsePacketSerializer::serializeGetPlayersInRoomResponse(res);
+    reqResult.newHandler = this;
+    return reqResult;
 }
 
-RequestResult MenuRequestHandler::getHighScore(RequestInfo reqInfo)
+RequestResult MenuRequestHandler::getPersonalStats(const RequestInfo& /*reqInfo*/)
 {
-	RequestResult reqResult;
-	std::vector<std::string> stats = this->m_handlerFactory.getStatisticsManager().getHighScore();
+    GetPersonalStatsResponse res;
+    res.status = Protocol::STATUS_OK;
+    res.statistics = m_handlerFactory.getStatisticsManager().getUserStatistics(m_user.getUserName());
 
-	GetHighScoreResponse res;
-	res.status = GET_HIGH_SCORE_RESPONSE;
-	res.statistics = stats;
-
-	reqResult.response = JsonResponsePacketSerializer::serializeGetHighScoreResponse(res);
-	reqResult.newHandler = this;
-
-	return reqResult;
+    RequestResult reqResult;
+    reqResult.response = JsonResponsePacketSerializer::serializeGetPersonalStatsResponse(res);
+    reqResult.newHandler = this;
+    return reqResult;
 }
 
-RequestResult MenuRequestHandler::joinRoom(RequestInfo reqInfo)
+RequestResult MenuRequestHandler::getHighScore(const RequestInfo& /*reqInfo*/)
 {
-	RequestResult reqResult;
+    GetHighScoreResponse res;
+    res.status = Protocol::STATUS_OK;
+    res.statistics = m_handlerFactory.getStatisticsManager().getHighScore();
 
-	JoinRoomRequest req = JsonRequestPacketDeserializer::deserializeJoinRoomRequest(reqInfo.buffer); 
-	Room& room = this->m_handlerFactory.getRoomManager().getRoom(req.roomId);
-	int code = room.addUser(m_user); 
-
-	if (code == FAIL)
-	{
-		return errorResult("JoinRoom failed", reqResult);
-	}
-
-	JoinRoomResponse res;
-	res.status = JOIN_ROOM_RESPONSE;
-
-	reqResult.response = JsonResponsePacketSerializer::serializeJoinRoomResponse(res);
-	reqResult.newHandler = this->m_handlerFactory.createRoomMemberRequestHandler(m_user, room, m_clients);
-
-	return reqResult;
+    RequestResult reqResult;
+    reqResult.response = JsonResponsePacketSerializer::serializeGetHighScoreResponse(res);
+    reqResult.newHandler = this;
+    return reqResult;
 }
 
-RequestResult MenuRequestHandler::createRoom(RequestInfo reqInfo)
+RequestResult MenuRequestHandler::joinRoom(const RequestInfo& reqInfo)
 {
-	RequestResult reqResult;
+    const JoinRoomRequest req = JsonRequestPacketDeserializer::deserializeJoinRoomRequest(reqInfo.buffer);
+    const int code = m_handlerFactory.getRoomManager().addUserToRoom(req.roomId, m_user);
 
-	CreateRoomRequest req = JsonRequestPacketDeserializer::deserializeCreateRoomRequest(reqInfo.buffer); 
+    if (code != static_cast<int>(Protocol::STATUS_OK))
+    {
+        return createErrorResult("Unable to join room (room may be full, active, or closed).");
+    }
 
-	RoomData roomData;
-	roomData.id = 0;
-	roomData.name = req.roomName;
-	roomData.maxPlayers = req.maxUsers;
-	roomData.numOfQuestionsInGame = req.questionCount;
-	roomData.timePerQuestion = req.answerTimeout;
-	roomData.isActive = false; 
+    JoinRoomResponse res;
+    res.status = Protocol::STATUS_OK;
 
-	int roomId = this->m_handlerFactory.getRoomManager().createRoom(m_user, roomData); 
-
-	if (roomId == FAIL)
-	{
-		return errorResult("CreateRoom failed", reqResult);
-	}
-
-	Room& room = this->m_handlerFactory.getRoomManager().getRoom(roomId);
-
-	CreateRoomResponse res;
-	res.status = CREATE_ROOM_RESPONSE;
-
-	reqResult.response = JsonResponsePacketSerializer::serializeCreateRoomResponse(res);
-	reqResult.newHandler = this->m_handlerFactory.createRoomAdminRequestHandler(m_user, room, m_clients);
-
-	return reqResult;
+    RequestResult reqResult;
+    reqResult.response = JsonResponsePacketSerializer::serializeJoinRoomResponse(res);
+    reqResult.newHandler = m_handlerFactory.createRoomMemberRequestHandler(m_user, req.roomId);
+    return reqResult;
 }
 
-
-RequestResult MenuRequestHandler::errorResult(std::string msg, RequestResult req)
+RequestResult MenuRequestHandler::createRoom(const RequestInfo& reqInfo)
 {
-	ErrorResponse res;
-	res.message = msg;
-	req.response = JsonResponsePacketSerializer::serializeErrorResponse(res);
-	req.newHandler = this;
+    const CreateRoomRequest req = JsonRequestPacketDeserializer::deserializeCreateRoomRequest(reqInfo.buffer);
 
-	return req;
+    RoomData roomData;
+    roomData.name = req.roomName;
+    roomData.maxPlayers = req.maxUsers;
+    roomData.numOfQuestionsInGame = req.questionCount;
+    roomData.timePerQuestion = req.answerTimeout;
+    roomData.isActive = false;
+
+    const unsigned int roomId = m_handlerFactory.getRoomManager().createRoom(m_user, roomData);
+    if (roomId == Protocol::INVALID_ROOM_ID)
+    {
+        return createErrorResult("Invalid room configuration (check player count, question count, and timeout bounds).");
+    }
+
+    CreateRoomResponse res;
+    res.status = Protocol::STATUS_OK;
+
+    RequestResult reqResult;
+    reqResult.response = JsonResponsePacketSerializer::serializeCreateRoomResponse(res);
+    reqResult.newHandler = m_handlerFactory.createRoomAdminRequestHandler(m_user, roomId);
+    return reqResult;
+}
+
+RequestResult MenuRequestHandler::createErrorResult(const std::string& msg)
+{
+    ErrorResponse res;
+    res.message = msg;
+
+    RequestResult reqResult;
+    reqResult.response = JsonResponsePacketSerializer::serializeErrorResponse(res);
+    reqResult.newHandler = this;
+    return reqResult;
 }

@@ -1,258 +1,138 @@
 #include "JsonResponsePacketSerializer.h"
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeLoginResponse(const LoginResponse res)
+std::vector<unsigned char> JsonResponsePacketSerializer::buildPacket(uint8_t code, const std::string& payload)
 {
+    const uint32_t length = static_cast<uint32_t>(payload.size());
     std::vector<unsigned char> buffer;
+    buffer.reserve(Protocol::HEADER_SIZE_BYTES + payload.size());
 
-    json j;
-    j["status"] = res.status;
+    // 1-byte message opcode
+    buffer.push_back(static_cast<unsigned char>(code));
 
-    pushToBuff(buffer, LOGIN_RESPONSE, j.dump());
+    // 4-byte payload length in network byte order (big-endian)
+    buffer.push_back(static_cast<unsigned char>((length >> 24) & Protocol::BYTE_MASK));
+    buffer.push_back(static_cast<unsigned char>((length >> 16) & Protocol::BYTE_MASK));
+    buffer.push_back(static_cast<unsigned char>((length >> 8) & Protocol::BYTE_MASK));
+    buffer.push_back(static_cast<unsigned char>(length & Protocol::BYTE_MASK));
 
+    // Raw payload bytes
+    buffer.insert(buffer.end(), payload.begin(), payload.end());
     return buffer;
 }
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeSignupResponse(const SignupResponse res)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeLoginResponse(const LoginResponse& res)
 {
-    std::vector<unsigned char> buffer;
-
-    json j;
-    j["status"] = res.status;
-
-    pushToBuff(buffer, SIGNUP_RESPONSE, j.dump());
-
-    return buffer;
+    json j = { { "status", res.status } };
+    return buildPacket(LOGIN_RESPONSE, j.dump());
 }
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeErrorResponse(const ErrorResponse res)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeSignupResponse(const SignupResponse& res)
 {
-    std::vector<unsigned char> buffer;
-
-    json j;
-    j["message"] = res.message;
-
-    pushToBuff(buffer, ERROR_RESPONSE, j.dump());
-
-    return buffer;
+    json j = { { "status", res.status } };
+    return buildPacket(SIGNUP_RESPONSE, j.dump());
 }
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeLogoutResponse(const LogoutResponse res)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeErrorResponse(const ErrorResponse& res)
 {
-    std::vector<unsigned char> buffer;
-
-    json j;
-    j["status"] = res.status;
-
-    pushToBuff(buffer, LOGOUT_RESPONSE, j.dump());
-
-    return buffer;
+    json j = { { "message", res.message } };
+    return buildPacket(ERROR_RESPONSE, j.dump());
 }
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetRoomsResponse(const GetRoomsResponse res)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeLogoutResponse(const LogoutResponse& res)
 {
-    int i = 0;
-    std::vector<unsigned char> buffer;
+    json j = { { "status", res.status } };
+    return buildPacket(LOGOUT_RESPONSE, j.dump());
+}
 
-    std::string jsonStr = "{";
-    jsonStr += "\"status\":" + std::to_string(res.status) + ",";
-    jsonStr += "\"rooms\":[";
-
-    for (i = 0; i < res.rooms.size(); ++i)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetRoomsResponse(const GetRoomsResponse& res)
+{
+    json roomsJson = json::array();
+    for (const RoomData& room : res.rooms)
     {
-        jsonStr += "{";
-        jsonStr += "\"id\":" + std::to_string(res.rooms[i].id) + ",";
-        jsonStr += "\"name\":\"" + res.rooms[i].name + "\",";
-        jsonStr += "\"maxPlayers\":" + std::to_string(res.rooms[i].maxPlayers) + ",";
-        jsonStr += "\"numOfQuestionsInGame\":" + std::to_string(res.rooms[i].numOfQuestionsInGame) + ",";
-        jsonStr += "\"timePerQuestion\":" + std::to_string(res.rooms[i].timePerQuestion) + ",";
-        jsonStr += "\"isActive\":" + std::to_string(res.rooms[i].isActive ? 1 : 0);
-        jsonStr += "}";
-
-        if (i < res.rooms.size() - 1)
-        {
-            jsonStr += ",";
-        }
+        roomsJson.push_back({
+            { "id", room.id },
+            { "name", room.name },
+            { "maxPlayers", room.maxPlayers },
+            { "numOfQuestionsInGame", room.numOfQuestionsInGame },
+            { "timePerQuestion", room.timePerQuestion },
+            { "isActive", room.isActive ? 1 : 0 }
+        });
     }
 
-    jsonStr += "]}";
-    pushToBuff(buffer, GET_ROOMS_RESPONSE, jsonStr);
-
-
-    return buffer;
+    json j = {
+        { "status", res.status },
+        { "rooms", roomsJson }
+    };
+    return buildPacket(GET_ROOMS_RESPONSE, j.dump());
 }
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetPlayersInRoomResponse(const GetPlayersInRoomResponse res)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetPlayersInRoomResponse(const GetPlayersInRoomResponse& res)
 {
-    int i = 0;
-    std::vector<unsigned char> buffer;
-
-    json j;
-    j["status"] = res.status;
-
-    for (i = 0; i < res.players.size(); i++)
-    {
-        j["players"].push_back(res.players[i]);
-    }
-
-    pushToBuff(buffer, GET_PLAYERS_IN_ROOM_RESPONSE, j.dump());
-
-    return buffer;
+    json j = {
+        { "status", res.status },
+        { "players", res.players }
+    };
+    return buildPacket(GET_PLAYERS_IN_ROOM_RESPONSE, j.dump());
 }
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetHighScoreResponse(const GetHighScoreResponse res)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetHighScoreResponse(const GetHighScoreResponse& res)
 {
-    int i = 0;
-    std::vector<unsigned char> buffer;
-
-    json j;
-    j["status"] = res.status;
-
-    for (i = 0; i < res.statistics.size(); i++)
-    {
-        j["statistics"].push_back(res.statistics[i]);
-    }
-
-    pushToBuff(buffer, GET_HIGH_SCORE_RESPONSE, j.dump());
-
-    return buffer;
+    json j = {
+        { "status", res.status },
+        { "statistics", res.statistics }
+    };
+    return buildPacket(GET_HIGH_SCORE_RESPONSE, j.dump());
 }
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetPersonalStatsResponse(const GetPersonalStatsResponse res)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetPersonalStatsResponse(const GetPersonalStatsResponse& res)
 {
-    int i = 0;
-    std::vector<unsigned char> buffer;
-
-    json j;
-    j["status"] = res.status;
-
-    for (i = 0; i < res.statistics.size(); i++)
-    {
-        j["statistics"].push_back(res.statistics[i]);
-    }
-
-    pushToBuff(buffer, GET_PERSONAL_STATS_RESPONSE, j.dump());
-
-    return buffer;
+    json j = {
+        { "status", res.status },
+        { "statistics", res.statistics }
+    };
+    return buildPacket(GET_PERSONAL_STATS_RESPONSE, j.dump());
 }
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeJoinRoomResponse(const JoinRoomResponse res)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeJoinRoomResponse(const JoinRoomResponse& res)
 {
-    std::vector<unsigned char> buffer;
-
-    json j;
-    j["status"] = res.status;
-
-    pushToBuff(buffer, JOIN_ROOM_RESPONSE, j.dump());
-
-    return buffer;
+    json j = { { "status", res.status } };
+    return buildPacket(JOIN_ROOM_RESPONSE, j.dump());
 }
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeCreateRoomResponse(const CreateRoomResponse res)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeCreateRoomResponse(const CreateRoomResponse& res)
 {
-    std::vector<unsigned char> buffer;
-
-    json j;
-    j["status"] = res.status;
-
-    pushToBuff(buffer, CREATE_ROOM_RESPONSE, j.dump());
-
-    return buffer;
+    json j = { { "status", res.status } };
+    return buildPacket(CREATE_ROOM_RESPONSE, j.dump());
 }
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeCloseRoomResponse(const CloseRoomResponse res)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeCloseRoomResponse(const CloseRoomResponse& res)
 {
-    std::vector<unsigned char> buffer;
-
-    json j;
-    j["status"] = res.status;
-
-    pushToBuff(buffer, CLOSE_ROOM_RESPONSE, j.dump());
-
-    return buffer;
+    json j = { { "status", res.status } };
+    return buildPacket(CLOSE_ROOM_RESPONSE, j.dump());
 }
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeStartGameResponse(const StartGameResponse res)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeStartGameResponse(const StartGameResponse& res)
 {
-    std::vector<unsigned char> buffer;
-
-    json j;
-    j["status"] = res.status;
-
-    pushToBuff(buffer, START_GAME_RESPONSE, j.dump());
-
-    return buffer;
+    json j = { { "status", res.status } };
+    return buildPacket(START_GAME_RESPONSE, j.dump());
 }
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetRoomStateResponse(const GetRoomStateResponse res)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetRoomStateResponse(const GetRoomStateResponse& res)
 {
-    int i = 0;
-    std::vector<unsigned char> buffer;
-
-    json j;
-    j["status"] = res.status;
-    j["roomName"] = res.roomName;
-    j["hasGameBegun"] = res.hasGameBegun;
-
-    for (i = 0; i < res.players.size(); i++)
-    {
-        j["players"].push_back(res.players[i]);
-    }
-
-    j["maxPlayers"] = res.maxPlayers;
-    j["questionCount"] = res.questionCount;
-    j["answerTimeout"] = res.answerTimeout;
-
-    pushToBuff(buffer, GET_ROOM_STATE_RESPONSE, j.dump());
-
-    return buffer;
+    json j = {
+        { "status", res.status },
+        { "roomName", res.roomName },
+        { "hasGameBegun", res.hasGameBegun },
+        { "players", res.players },
+        { "maxPlayers", res.maxPlayers },
+        { "questionCount", res.questionCount },
+        { "answerTimeout", res.answerTimeout }
+    };
+    return buildPacket(GET_ROOM_STATE_RESPONSE, j.dump());
 }
 
-std::vector<unsigned char> JsonResponsePacketSerializer::serializeLeaveRoomResponse(const LeaveRoomResponse res)
+std::vector<unsigned char> JsonResponsePacketSerializer::serializeLeaveRoomResponse(const LeaveRoomResponse& res)
 {
-    std::vector<unsigned char> buffer;
-
-    json j;
-    j["status"] = res.status;
-
-    pushToBuff(buffer, LEAVE_ROOM_RESPONSE, j.dump());
-
-    return buffer;
-}
-
-template <typename T>
-void JsonResponsePacketSerializer::convertToBinary(std::vector<unsigned char>& buff, const T numToConvert, const int numOfBits)
-{
-    unsigned char bit;
-
-    for (int i = numOfBits - 1; i >= 0; --i)
-    {
-        // shift the bits to the right and extract the least significant bit:
-        bit = (numToConvert >> i) & 1;
-
-        if (bit == 1)
-        {
-            buff.push_back('1');
-        }
-        else
-        {
-            buff.push_back('0');
-        }
-    }
-}
-
-void JsonResponsePacketSerializer::pushToBuff(std::vector<unsigned char>& buff, const int code, const std::string jsonStr)
-{
-    int i = 0;
-
-    // push the code
-    convertToBinary(buff, code, NUM_OF_BITS);
-
-    // push the legnth 
-    convertToBinary(buff, jsonStr.length(), DATA_LENGTH_BYTES * NUM_OF_BITS);
-
-    // push the data
-    for (i = 0; i < jsonStr.length(); i++)
-    {
-        convertToBinary(buff, jsonStr[i], NUM_OF_BITS);
-    }
+    json j = { { "status", res.status } };
+    return buildPacket(LEAVE_ROOM_RESPONSE, j.dump());
 }

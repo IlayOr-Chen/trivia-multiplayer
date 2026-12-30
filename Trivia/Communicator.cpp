@@ -1,160 +1,264 @@
 #include "Communicator.h"
-#include <exception>
+#include "JsonResponsePacketSerializer.h"
+#include "ProtocolConstants.h"
+#include <ctime>
+#include <iostream>
+#include <stdexcept>
 #include <string>
 #include <thread>
-#include <iostream>
-#include <vector>
-#include <time.h>
 
-#define PORT 5732
-
-Communicator::Communicator(RequestHandlerFactory& factory) : m_handlerFactory(factory)
+Communicator::Communicator(RequestHandlerFactory& factory)
+    : m_handlerFactory(factory)
 {
-	_serverSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-
-	if (_serverSocket == INVALID_SOCKET)
-		throw std::exception(__FUNCTION__ " - socket");
+    m_serverSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (m_serverSocket == INVALID_SOCKET)
+    {
+        throw std::runtime_error("Communicator::Communicator - socket() failed.");
+    }
 }
 
 Communicator::~Communicator()
 {
-	try
-	{
-		// the only use of the destructor should be for freeing 
-		// resources that was allocated in the constructor
-		closesocket(_serverSocket);
-		m_clients.clear();
-	}
-	catch (...) {}
+    stop();
+
+    std::lock_guard<std::mutex> lock(m_clientsMutex);
+    for (auto& entry : m_clients)
+    {
+        closesocket(entry.first);
+        delete entry.second;
+    }
+    m_clients.clear();
 }
 
+void Communicator::stop()
+{
+    m_isRunning = false;
+    if (m_serverSocket != INVALID_SOCKET)
+    {
+        closesocket(m_serverSocket);
+        m_serverSocket = INVALID_SOCKET;
+    }
+}
 
 void Communicator::bindAndListen()
 {
-	struct sockaddr_in sa = { 0 };
-	
-	sa.sin_port = htons(PORT);// port that server will listen for
-	sa.sin_family = AF_INET;   // must be AF_INET
-	sa.sin_addr.s_addr = INADDR_ANY;    // when there are few ip's for the machine. We will use always "INADDR_ANY"
+    // Allow rapid server restarts without waiting for TIME_WAIT expiration.
+    const int optVal = 1;
+    setsockopt(m_serverSocket, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&optVal), sizeof(optVal));
 
-	// Connects between the socket and the configuration (port and etc..)
-	if (bind(_serverSocket, (struct sockaddr*)&sa, sizeof(sa)) == SOCKET_ERROR)
-		throw std::exception(__FUNCTION__ " - bind");
+    sockaddr_in sa = {};
+    sa.sin_port = htons(Protocol::SERVER_PORT);
+    sa.sin_family = AF_INET;
+    sa.sin_addr.s_addr = INADDR_ANY;
 
-	// Start listening for incoming requests of clients
-	if (listen(_serverSocket, SOMAXCONN) == SOCKET_ERROR)
-		throw std::exception(__FUNCTION__ " - listen");
-	std::cout << "Listening on port " << PORT << std::endl;
+    if (bind(m_serverSocket, reinterpret_cast<sockaddr*>(&sa), sizeof(sa)) == SOCKET_ERROR)
+    {
+        throw std::runtime_error("Communicator::bindAndListen - bind() failed.");
+    }
 
-	while (true)
-	{
-		// the main thread is only accepting clients 
-		// and add then to the list of handlers
-		std::cout << "Waiting for client connection request" << std::endl;
+    if (listen(m_serverSocket, SOMAXCONN) == SOCKET_ERROR)
+    {
+        throw std::runtime_error("Communicator::bindAndListen - listen() failed.");
+    }
 
-		startHandleRequests();
-	}
+    m_isRunning = true;
+    std::cout << "Trivia server listening on port " << Protocol::SERVER_PORT << std::endl;
+
+    while (m_isRunning)
+    {
+        startHandleRequests();
+    }
 }
 
 void Communicator::startHandleRequests()
 {
-	// this accepts the client and create a specific socket from server to this client
-	// the process will not continue until a client connects to the server
-	SOCKET client_socket = accept(_serverSocket, NULL, NULL);
-	if (client_socket == INVALID_SOCKET)
-		throw std::exception(__FUNCTION__);
+    SOCKET clientSocket = accept(m_serverSocket, nullptr, nullptr);
+    if (clientSocket == INVALID_SOCKET)
+    {
+        if (!m_isRunning)
+        {
+            return;
+        }
+        std::cerr << "accept() failed with WSA error: " << WSAGetLastError() << std::endl;
+        return;
+    }
 
-	std::cout << "Client accepted. Server and client can speak" << std::endl;
-	// the function that handle the conversation with the client
-	std::thread clientT(&Communicator::handleNewClient, this, client_socket);
-	clientT.detach();
+    {
+        std::lock_guard<std::mutex> lock(m_clientsMutex);
+        m_clients[clientSocket] = m_handlerFactory.createLoginRequestHandler();
+    }
+
+    std::cout << "Client connected (socket=" << clientSocket << ")." << std::endl;
+    std::thread clientThread(&Communicator::handleNewClient, this, clientSocket);
+    clientThread.detach();
 }
 
 void Communicator::handleNewClient(SOCKET clientSocket)
 {
-	const int MAX_SIZE = 4096, DATA_BYTE = 5;
+    try
+    {
+        while (m_isRunning)
+        {
+            // Read fixed 5-byte binary header: [1-byte opcode][4-byte big-endian payload length].
+            unsigned char header[Protocol::HEADER_SIZE_BYTES] = {};
+            if (!recvExact(clientSocket, reinterpret_cast<char*>(header), Protocol::HEADER_SIZE_BYTES))
+            {
+                break;
+            }
 
-	try
-	{
-		while (true)
-		{
-			try
-			{
-				std::vector<unsigned char> buff(MAX_SIZE);
-				// receive the message 
-				int res = recv(clientSocket, reinterpret_cast<char*>(buff.data()), MAX_SIZE, 0);
-				if (res == INVALID_SOCKET)
-				{
-					std::string s = "Error while recieving from socket: ";
-					s += std::to_string(clientSocket);
-					throw std::exception(s.c_str());
-				}
-				
-				RequestInfo reqInfo;
+            const uint8_t code = header[0];
+            const uint32_t payloadLength =
+                (static_cast<uint32_t>(header[1]) << 24) |
+                (static_cast<uint32_t>(header[2]) << 16) |
+                (static_cast<uint32_t>(header[3]) << 8) |
+                static_cast<uint32_t>(header[4]);
 
-				// convert the code of the request from binary to int
-				std::string code(buff.begin(), buff.begin() + NUM_OF_BITS);
-				reqInfo.id = RequestId(bitsToInt(code));
-				
-				time_t currTime;
-				reqInfo.receivalTime = time(&currTime);
+            if (payloadLength > Protocol::MAX_PACKET_SIZE_BYTES)
+            {
+                ErrorResponse err;
+                err.message = "Payload exceeds maximum allowed packet size.";
+                sendAll(clientSocket, JsonResponsePacketSerializer::serializeErrorResponse(err));
+                break;
+            }
 
-				std::vector<unsigned char> data;
-				for (int i = DATA_BYTE * NUM_OF_BITS; i < res; i++)
-				{
-					data.push_back(buff[i]);
-				}
-				reqInfo.buffer = data;
+            std::vector<unsigned char> payload(payloadLength);
+            if (payloadLength > 0 &&
+                !recvExact(clientSocket, reinterpret_cast<char*>(payload.data()), payloadLength))
+            {
+                break;
+            }
 
-				// check if the client isn't in the map, if so, create a new instance of LoginRequestHandler
-				if (m_clients.find(clientSocket) == m_clients.end())
-				{
-					m_clients[clientSocket] = (IRequestHandler*) new LoginRequestHandler(this->m_handlerFactory, m_clients);
-				}
+            RequestInfo reqInfo;
+            reqInfo.id = static_cast<RequestId>(code);
+            reqInfo.receivalTime = std::time(nullptr);
+            reqInfo.buffer = std::move(payload);
 
-				IRequestHandler* client = m_clients[clientSocket];
-				
-				// check if the request is relevant - a Login or a SignUp request.
-				if (client->isRequestRelevant(reqInfo))
-				{
-					RequestResult reqResult = client->handleRequest(reqInfo, clientSocket);
-					std::vector<unsigned char> response = reqResult.response;
-					m_clients[clientSocket] = reqResult.newHandler;
-					
-					// send the response to the client
-					if (send(clientSocket, reinterpret_cast<char*>(response.data()), int(response.size()), 0) == INVALID_SOCKET)
-					{
-						throw std::exception("Error while sending message to client");
-					}
-				}
-			}
-			catch (const std::exception& e)
-			{
-				std::cerr << "ERROR sending a message to the client: " << e.what() << "\n";
-				break;
-			}
-		}
-		// Closing the socket (in the level of the TCP protocol)
-		closesocket(clientSocket);
-	}
-	catch (const std::exception& e)
-	{
-		std::cerr << "Exception was caught in function clientHandler. socket=" << std::to_string(clientSocket) << ", what=Error while receiving from socket : " << std::to_string(clientSocket) << std::endl;
-		std::cerr << "Received exit message from client" << std::endl;
-		std::cerr << "ERROR: " << e.what() << "\n";
+            IRequestHandler* currentHandler = nullptr;
+            {
+                std::lock_guard<std::mutex> lock(m_clientsMutex);
+                auto it = m_clients.find(clientSocket);
+                if (it == m_clients.end())
+                {
+                    break;
+                }
+                currentHandler = it->second;
+            }
 
-		closesocket(clientSocket);
-	}
+            RequestResult reqResult;
+            try
+            {
+                if (currentHandler->isRequestRelevant(reqInfo))
+                {
+                    reqResult = currentHandler->handleRequest(reqInfo, clientSocket);
+                }
+                else
+                {
+                    ErrorResponse err;
+                    err.message = "Request is not valid in the current client state.";
+                    reqResult.response = JsonResponsePacketSerializer::serializeErrorResponse(err);
+                    reqResult.newHandler = currentHandler;
+                }
+            }
+            catch (const std::exception& parseErr)
+            {
+                ErrorResponse err;
+                err.message = std::string("Malformed request: ") + parseErr.what();
+                reqResult.response = JsonResponsePacketSerializer::serializeErrorResponse(err);
+                reqResult.newHandler = currentHandler;
+            }
+
+            // Transition state safely and release the replaced handler to prevent memory leaks.
+            if (reqResult.newHandler != nullptr && reqResult.newHandler != currentHandler)
+            {
+                std::lock_guard<std::mutex> lock(m_clientsMutex);
+                auto it = m_clients.find(clientSocket);
+                if (it != m_clients.end())
+                {
+                    delete it->second;
+                    it->second = reqResult.newHandler;
+                }
+                else
+                {
+                    delete reqResult.newHandler;
+                    break;
+                }
+            }
+
+            if (!sendAll(clientSocket, reqResult.response))
+            {
+                break;
+            }
+        }
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "Client handler exception (socket=" << clientSocket << "): " << e.what() << std::endl;
+    }
+
+    cleanupClient(clientSocket);
 }
 
-int Communicator::bitsToInt(const std::string& bits)
+void Communicator::cleanupClient(SOCKET clientSocket)
 {
-	int result = 0;
+    // Log out user and remove from any room if they disconnected unexpectedly.
+    const std::string username = m_handlerFactory.getLoginManager().logoutBySocket(clientSocket);
+    if (!username.empty())
+    {
+        m_handlerFactory.getRoomManager().removeUserFromAllRooms(username);
+    }
 
-	for (char bit : bits) 
-	{
-		result = (result << 1) | (bit - '0');
-	}
+    {
+        std::lock_guard<std::mutex> lock(m_clientsMutex);
+        auto it = m_clients.find(clientSocket);
+        if (it != m_clients.end())
+        {
+            delete it->second;
+            m_clients.erase(it);
+        }
+    }
 
-	return result;
+    closesocket(clientSocket);
+    std::cout << "Client disconnected (socket=" << clientSocket << ")." << std::endl;
+}
+
+bool Communicator::recvExact(SOCKET socket, char* buffer, size_t length)
+{
+    size_t totalReceived = 0;
+    while (totalReceived < length)
+    {
+        const int bytesRead = recv(
+            socket,
+            buffer + totalReceived,
+            static_cast<int>(length - totalReceived),
+            0);
+
+        if (bytesRead <= 0)
+        {
+            return false;
+        }
+
+        totalReceived += static_cast<size_t>(bytesRead);
+    }
+    return true;
+}
+
+bool Communicator::sendAll(SOCKET socket, const std::vector<unsigned char>& data)
+{
+    size_t totalSent = 0;
+    while (totalSent < data.size())
+    {
+        const int bytesSent = send(
+            socket,
+            reinterpret_cast<const char*>(data.data() + totalSent),
+            static_cast<int>(data.size() - totalSent),
+            0);
+
+        if (bytesSent <= 0)
+        {
+            return false;
+        }
+
+        totalSent += static_cast<size_t>(bytesSent);
+    }
+    return true;
 }

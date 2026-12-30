@@ -1,31 +1,54 @@
 #include "Server.h"
+#include "ProtocolConstants.h"
+#include <iostream>
+#include <stdexcept>
 #include <string>
 #include <thread>
-#include <iostream>
 
-Server::Server() : m_database(new SqliteDatabase()), m_handlerFactory(m_database), m_communicator(m_handlerFactory) 
+Server& Server::getInstance()
 {
-	this->m_database->open();
+    static Server instance;
+    return instance;
 }
 
-Server::~Server() {}
+Server::Server()
+    : m_database(&SqliteDatabase::getInstance()),
+      m_handlerFactory(m_database),
+      m_communicator(m_handlerFactory)
+{
+    if (!m_database->open())
+    {
+        throw std::runtime_error("Failed to open trivia database.");
+    }
+}
+
+Server::~Server()
+{
+    m_communicator.stop();
+    if (m_database != nullptr)
+    {
+        m_database->close();
+    }
+}
 
 void Server::run()
 {
-	std::thread t(&Server::checkForExit, this);
-	t.detach();
-	
-	m_communicator.bindAndListen();
-	
+    std::thread exitThread(&Server::checkForExit, this);
+    exitThread.detach();
+
+    m_communicator.bindAndListen();
 }
 
 void Server::checkForExit()
 {
-	std::string message = "";
-
-	while (message != "EXIT")
-	{
-		std::getline(std::cin, message);
-	}
-	exit(0);
+    std::string command;
+    while (std::getline(std::cin, command))
+    {
+        if (command == Protocol::EXIT_COMMAND)
+        {
+            std::cout << "Shutdown command received. Stopping server..." << std::endl;
+            m_communicator.stop();
+            return;
+        }
+    }
 }
