@@ -3,6 +3,8 @@
     End-to-end cryptographic interoperability test verifying the v5.0.1 hybrid
     RSA-2048-OAEP-SHA256 + AES-256-CBC handshake between the C++ Windows CNG server
     and .NET System.Security.Cryptography.
+.PARAMETER ServerPath
+    Path to the compiled Trivia.exe server binary.
 #>
 param(
     [string]$ServerPath = "Trivia\x64\Debug\Trivia.exe"
@@ -26,6 +28,16 @@ $psi.RedirectStandardError = $true
 $psi.UseShellExecute = $false
 $proc = [System.Diagnostics.Process]::Start($psi)
 
+<#
+.SYNOPSIS
+    Frames and writes one binary protocol packet ([1B opcode][4B big-endian length][payload]).
+.PARAMETER stream
+    Connected TCP NetworkStream.
+.PARAMETER code
+    1-byte protocol request opcode.
+.PARAMETER payload
+    Raw payload byte array (JSON or encrypted ciphertext).
+#>
 function Send-Frame($stream, [byte]$code, [byte[]]$payload) {
     $len = $payload.Length
     $frame = New-Object byte[] (5 + $len)
@@ -39,6 +51,16 @@ function Send-Frame($stream, [byte]$code, [byte[]]$payload) {
     $stream.Flush()
 }
 
+<#
+.SYNOPSIS
+    Reads an exact byte count from a TCP NetworkStream across fragmented reads.
+.PARAMETER stream
+    Connected TCP NetworkStream.
+.PARAMETER count
+    Exact number of bytes required.
+.OUTPUTS
+    Byte array of length $count.
+#>
 function Read-Exact($stream, [int]$count) {
     $buf = New-Object byte[] $count
     $read = 0
@@ -50,14 +72,33 @@ function Read-Exact($stream, [int]$count) {
     return ,$buf
 }
 
+<#
+.SYNOPSIS
+    Reads one complete framed binary response packet from the server.
+.PARAMETER stream
+    Connected TCP NetworkStream.
+.OUTPUTS
+    Hashtable with keys Code (int) and Body (byte[]).
+#>
 function Recv-Frame($stream) {
     $hdr = Read-Exact $stream 5
     $code = [int]$hdr[0]
+    # Cast each byte to [int] before shifting because Windows PowerShell 5.1 does not widen [byte] on -shl.
     $len = (([int]$hdr[1]) -shl 24) -bor (([int]$hdr[2]) -shl 16) -bor (([int]$hdr[3]) -shl 8) -bor ([int]$hdr[4])
     $body = if ($len -gt 0) { Read-Exact $stream $len } else { [byte[]]@() }
     return @{ Code = $code; Body = $body }
 }
 
+<#
+.SYNOPSIS
+    Encrypts plaintext bytes using AES-256-CBC (PKCS#7) with a random prepended 16-byte IV.
+.PARAMETER key
+    32-byte AES-256 symmetric key.
+.PARAMETER plain
+    Plaintext byte array.
+.OUTPUTS
+    Byte array formatted as [16B IV][ciphertext].
+#>
 function Aes-Encrypt($key, [byte[]]$plain) {
     $aes = [System.Security.Cryptography.Aes]::Create()
     $aes.KeySize = 256
@@ -79,6 +120,16 @@ function Aes-Encrypt($key, [byte[]]$plain) {
     return ,$res
 }
 
+<#
+.SYNOPSIS
+    Decrypts an [16B IV][ciphertext] buffer produced by the C++ CNG AES-256-CBC server.
+.PARAMETER key
+    32-byte AES-256 symmetric key.
+.PARAMETER cipher
+    Encrypted byte array starting with a 16-byte IV.
+.OUTPUTS
+    Decrypted plaintext byte array.
+#>
 function Aes-Decrypt($key, [byte[]]$cipher) {
     $iv = New-Object byte[] 16
     [Array]::Copy($cipher, 0, $iv, 0, 16)
@@ -108,14 +159,14 @@ try {
     $tcp = New-Object System.Net.Sockets.TcpClient("127.0.0.1", 5732)
     $stream = $tcp.GetStream()
 
-    # 1. Request RSA-2048 public key
+    # 1. Request RSA-2048 public key from C++ server
     Send-Frame $stream 5 ([byte[]]@())
     $r1 = Recv-Frame $stream
     if ($r1.Code -ne 6) { throw "Expected KEY_EXCHANGE_RESPONSE (6), got $($r1.Code)" }
     $pubJson = [System.Text.Encoding]::UTF8.GetString($r1.Body) | ConvertFrom-Json
     Write-Output "[PASS] Received server RSA public key ($($pubJson.algorithm))"
 
-    # 2. Generate 256-bit AES session key and encrypt with server's RSA-OAEP-SHA256 public key
+    # 2. Generate 256-bit AES session key and encrypt it with the server's RSA-OAEP-SHA256 public key
     $aesKey = New-Object byte[] 32
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($aesKey)
     $rsa = New-Object System.Security.Cryptography.RSACng
@@ -132,7 +183,7 @@ try {
     if ($r2.Code -ne 8) { throw "Expected SESSION_KEY_ACK (8), got $($r2.Code)" }
     Write-Output "[PASS] Hybrid RSA-2048 -> AES-256-CBC session established"
 
-    # 3. Send encrypted Signup, Login, and GetRooms requests
+    # 3. Verify encrypted Signup, Login, and empty-payload GetRooms round-trips
     $signupEnc = Aes-Encrypt $aesKey ([System.Text.Encoding]::UTF8.GetBytes('{"username":"enc_user","password":"Password1!","email":"enc@test.com"}'))
     Send-Frame $stream 150 $signupEnc
     $r3 = Recv-Frame $stream

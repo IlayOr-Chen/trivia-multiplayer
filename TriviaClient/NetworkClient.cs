@@ -15,6 +15,7 @@ namespace TriviaClient
     /// </summary>
     public sealed class NetworkClient : IDisposable
     {
+        /// <summary>DTO for server RSA public key handshake response (opcode 6).</summary>
         private sealed class KeyExchangeResponseDto
         {
             public string algorithm { get; set; } = string.Empty;
@@ -22,6 +23,7 @@ namespace TriviaClient
             public string exponent { get; set; } = string.Empty;
         }
 
+        /// <summary>DTO for server session key acknowledgement (opcode 8).</summary>
         private sealed class SessionKeyAckDto
         {
             public int status { get; set; }
@@ -42,12 +44,13 @@ namespace TriviaClient
         /// <summary>Indicates whether an active TCP connection to the server is open.</summary>
         public bool IsConnected => _tcpClient != null && _tcpClient.Connected && _stream != null;
 
-        /// <summary>Describes the active session encryption mode for UI display.</summary>
+        /// <summary>Describes the active transport security mode for the status footer.</summary>
         public string ActiveSecurityDescription =>
             _sessionCipher != null
                 ? $"Security: RSA-2048 Key Exchange + {_sessionCipher.AlgorithmName}"
                 : "Security: Unencrypted Binary TCP";
 
+        /// <summary>Private constructor enforcing the Lazy singleton pattern.</summary>
         private NetworkClient()
         {
         }
@@ -82,10 +85,11 @@ namespace TriviaClient
         /// and synchronously awaits and decrypts the server response frame.
         /// </summary>
         /// <param name="code">Protocol request opcode.</param>
-        /// <param name="jsonPayload">UTF-8 JSON payload string (may be empty).</param>
+        /// <param name="jsonPayload">UTF-8 JSON payload string (may be empty for header-only requests).</param>
         /// <returns>Parsed ServerPacket containing the response code and decrypted JSON payload.</returns>
         public ServerPacket SendAndReceive(RequestCode code, string jsonPayload = "")
         {
+            // Serialize concurrent calls from UI clicks and background polling timers on the single TCP stream.
             lock (_syncLock)
             {
                 return SendAndReceiveLocked(code, jsonPayload, useEncryption: _sessionCipher != null);
@@ -108,12 +112,13 @@ namespace TriviaClient
         }
 
         /// <summary>
-        /// Executes the 2-step hybrid cryptographic handshake:
-        /// 1) Requests the server's RSA-2048 public key.
-        /// 2) Generates a fresh 256-bit AES session key, encrypts it with RSA-OAEP-SHA256, and activates AES-256-CBC.
+        /// Executes the two-step hybrid cryptographic handshake while _syncLock is held:
+        /// 1) Requests the server's RSA-2048 public key (KEY_EXCHANGE_INIT).
+        /// 2) Generates a fresh 256-bit AES key, encrypts it with RSA-OAEP-SHA256, and activates AES-256-CBC.
         /// </summary>
         private void PerformEncryptedHandshakeLocked()
         {
+            // Step 1: Retrieve server's RSA-2048 public modulus and exponent in plaintext.
             ServerPacket pubKeyPacket = SendAndReceiveLocked(RequestCode.KeyExchangeInit, string.Empty, useEncryption: false);
             if (pubKeyPacket.Code != ResponseCode.KeyExchangeResponse)
             {
@@ -121,8 +126,11 @@ namespace TriviaClient
             }
 
             KeyExchangeResponseDto keyDto = JsonResponseDeserializer.Deserialize<KeyExchangeResponseDto>(pubKeyPacket.Payload);
+
+            // Step 2: Generate an ephemeral 32-byte (256-bit) AES session key unique to this connection.
             byte[] aesSessionKey = AesClientCrypto.GenerateSessionKey();
 
+            // Step 3: Encrypt the AES session key with the server's public key so only the server can read it.
             byte[] encryptedSessionKey;
             using (var rsa = new RsaClientCrypto(keyDto.modulus, keyDto.exponent))
             {
@@ -134,6 +142,7 @@ namespace TriviaClient
                 encryptedKey = Convert.ToBase64String(encryptedSessionKey)
             });
 
+            // Step 4: Send the encrypted key and wait for the server's SESSION_KEY_ACK confirmation.
             ServerPacket ackPacket = SendAndReceiveLocked(RequestCode.SessionKey, sessionKeyJson, useEncryption: false);
             if (ackPacket.Code != ResponseCode.SessionKeyAck)
             {
@@ -147,9 +156,17 @@ namespace TriviaClient
                 throw new IOException("Server rejected negotiated AES session key.");
             }
 
+            // Activate AES-256-CBC for all subsequent request/response frames on this connection.
             _sessionCipher = new AesClientCrypto(aesSessionKey);
         }
 
+        /// <summary>
+        /// Performs one locked request/response round-trip with optional payload encryption.
+        /// </summary>
+        /// <param name="code">Outgoing request opcode.</param>
+        /// <param name="jsonPayload">Plaintext UTF-8 JSON request body.</param>
+        /// <param name="useEncryption">True to encrypt outgoing payload and decrypt incoming payload.</param>
+        /// <returns>Decoded ServerPacket from the server.</returns>
         private ServerPacket SendAndReceiveLocked(RequestCode code, string jsonPayload, bool useEncryption)
         {
             if (_stream == null)
@@ -167,6 +184,7 @@ namespace TriviaClient
             _stream.Write(frame, 0, frame.Length);
             _stream.Flush();
 
+            // Read 5-byte binary response header: [1B opcode][4B big-endian length].
             byte[] header = ReadExact(_stream, ProtocolConstants.HeaderSizeBytes);
             ResponseCode responseCode = (ResponseCode)header[0];
             int payloadLength =
@@ -184,6 +202,7 @@ namespace TriviaClient
                 ? ReadExact(_stream, payloadLength)
                 : Array.Empty<byte>();
 
+            // Decrypt response ciphertext if session encryption is enabled.
             byte[] decryptedBytes = (useEncryption && _sessionCipher != null && responseRaw.Length > 0)
                 ? _sessionCipher.Decrypt(responseRaw)
                 : responseRaw;
@@ -192,6 +211,9 @@ namespace TriviaClient
             return new ServerPacket(responseCode, decryptedBytes, responseJson);
         }
 
+        /// <summary>
+        /// Closes stream/socket handles and resets session cipher state (caller must hold _syncLock).
+        /// </summary>
         private void DisconnectInternal()
         {
             try
@@ -211,6 +233,12 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>
+        /// Builds a binary protocol frame: [1-byte opcode][4-byte big-endian length][payload bytes].
+        /// </summary>
+        /// <param name="code">1-byte protocol opcode.</param>
+        /// <param name="payload">Raw payload bytes (UTF-8 JSON or encrypted ciphertext).</param>
+        /// <returns>Complete framed byte array ready for socket transmission.</returns>
         private static byte[] BuildFrame(byte code, byte[] payload)
         {
             byte[] frame = new byte[ProtocolConstants.HeaderSizeBytes + payload.Length];
@@ -230,6 +258,12 @@ namespace TriviaClient
             return frame;
         }
 
+        /// <summary>
+        /// Reads exactly <paramref name="length"/> bytes from a TCP stream, handling fragmented reads.
+        /// </summary>
+        /// <param name="stream">Connected network stream.</param>
+        /// <param name="length">Exact number of bytes required.</param>
+        /// <returns>Byte array of length <paramref name="length"/>.</returns>
         private static byte[] ReadExact(NetworkStream stream, int length)
         {
             byte[] buffer = new byte[length];

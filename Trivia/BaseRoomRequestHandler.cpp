@@ -3,6 +3,13 @@
 #include "ProtocolConstants.h"
 #include "RequestHandlerFactory.h"
 
+/**
+ * @brief Constructs the shared lobby handler storing roomId by value to prevent dangling room references.
+ * @param factory Reference to the RequestHandlerFactory.
+ * @param user Authenticated player inside the room.
+ * @param roomId Numeric room identifier.
+ * @param roomManager Reference to the shared RoomManager.
+ */
 BaseRoomRequestHandler::BaseRoomRequestHandler(
     RequestHandlerFactory& factory,
     LoggedUser user,
@@ -15,13 +22,24 @@ BaseRoomRequestHandler::BaseRoomRequestHandler(
 {
 }
 
+/**
+ * @brief Polls live room state and triggers clean state transitions on room closure or match start.
+ *
+ * - If the room was deleted by its administrator: returns LeaveRoomResponse + MenuRequestHandler.
+ * - If the room became active (match started): returns GetRoomStateResponse (hasGameBegun=true)
+ *   + GameRequestHandler so members transition seamlessly without cross-thread socket writes.
+ * - Otherwise: returns current lobby snapshot and stays in the current handler.
+ *
+ * @param reqInfo Incoming GET_ROOM_STATE request envelope.
+ * @return RequestResult containing the response frame and next state handler.
+ */
 RequestResult BaseRoomRequestHandler::getRoomState(const RequestInfo& /*reqInfo*/)
 {
     RequestResult reqResult;
     RoomData metadata;
     std::vector<std::string> players;
 
-    // If the room was deleted by the admin, return LeaveRoomResponse and transition back to Menu.
+    // Room deletion signals that the administrator closed the lobby.
     if (!m_roomManager.getRoomSnapshot(m_roomId, metadata, players))
     {
         LeaveRoomResponse leaveRes;
@@ -42,7 +60,7 @@ RequestResult BaseRoomRequestHandler::getRoomState(const RequestInfo& /*reqInfo*
 
     reqResult.response = JsonResponsePacketSerializer::serializeGetRoomStateResponse(res);
 
-    // If the admin started the match, transition polling room members directly into GameRequestHandler.
+    // Automatically transition polling room members into GameRequestHandler once the game starts.
     if (metadata.isActive)
     {
         auto game = m_handlerFactory.getGameManager().getGame(m_roomId);
@@ -57,6 +75,11 @@ RequestResult BaseRoomRequestHandler::getRoomState(const RequestInfo& /*reqInfo*
     return reqResult;
 }
 
+/**
+ * @brief Helper building an ErrorResponse while keeping the client in its current lobby state.
+ * @param msg Descriptive error message.
+ * @return RequestResult containing the serialized ErrorResponse and `this`.
+ */
 RequestResult BaseRoomRequestHandler::createErrorResult(const std::string& msg)
 {
     ErrorResponse res;

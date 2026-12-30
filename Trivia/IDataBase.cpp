@@ -1,17 +1,28 @@
 #include "IDatabase.h"
 #include <iostream>
 
+/**
+ * @brief Returns the single process-wide SqliteDatabase instance (thread-safe Meyers Singleton).
+ * @return Reference to the unique SqliteDatabase instance.
+ */
 SqliteDatabase& SqliteDatabase::getInstance()
 {
     static SqliteDatabase instance;
     return instance;
 }
 
+/**
+ * @brief Ensures the underlying SQLite connection is closed on process teardown.
+ */
 SqliteDatabase::~SqliteDatabase()
 {
     close();
 }
 
+/**
+ * @brief Opens Trivia.db, creates/migrates all schema tables, and seeds default trivia questions.
+ * @return True if the database opened and initialized successfully; otherwise false.
+ */
 bool SqliteDatabase::open()
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -43,6 +54,10 @@ bool SqliteDatabase::open()
     return true;
 }
 
+/**
+ * @brief Closes the active SQLite database connection if open.
+ * @return True if an open connection was closed; false if already closed.
+ */
 bool SqliteDatabase::close()
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -57,6 +72,13 @@ bool SqliteDatabase::close()
     return false;
 }
 
+/**
+ * @brief Creates required tables (USERS, QUESTIONS, GAME_STATISTICS, CRYPTO_KEYS) and migrates legacy columns.
+ *
+ * Caller must hold m_mutex before invoking this helper.
+ *
+ * @return True if all CREATE TABLE statements succeeded; otherwise false.
+ */
 bool SqliteDatabase::initializeSchemaLocked()
 {
     const char* createUsersSql =
@@ -104,7 +126,8 @@ bool SqliteDatabase::initializeSchemaLocked()
         }
     }
 
-    // Safely migrate pre-existing USERS tables created prior to v1.0.4 bonus columns.
+    // Safely migrate pre-existing USERS tables created prior to v1.0.4 bonus columns;
+    // SQLite ignores duplicate-column errors cleanly when columns already exist.
     const char* migrations[] = {
         "ALTER TABLE USERS ADD COLUMN ADDRESS TEXT DEFAULT '';",
         "ALTER TABLE USERS ADD COLUMN PHONE TEXT DEFAULT '';",
@@ -118,6 +141,11 @@ bool SqliteDatabase::initializeSchemaLocked()
     return true;
 }
 
+/**
+ * @brief Populates 20 default trivia questions whenever the QUESTIONS table is empty.
+ *
+ * Caller must hold m_mutex before invoking this helper.
+ */
 void SqliteDatabase::seedDefaultQuestionsLocked()
 {
     sqlite3_stmt* countStmt = nullptr;
@@ -132,6 +160,7 @@ void SqliteDatabase::seedDefaultQuestionsLocked()
         sqlite3_finalize(countStmt);
     }
 
+    // Skip seeding if questions are already present (preserves user-added questions).
     if (existingCount > 0)
     {
         return;
@@ -178,6 +207,7 @@ void SqliteDatabase::seedDefaultQuestionsLocked()
         return;
     }
 
+    // Reuse a single prepared statement across all seed rows for efficiency.
     for (const SeedRow& row : defaultQuestions)
     {
         sqlite3_reset(stmt);
@@ -193,6 +223,11 @@ void SqliteDatabase::seedDefaultQuestionsLocked()
     sqlite3_finalize(stmt);
 }
 
+/**
+ * @brief Internal helper checking whether @p username exists while m_mutex is already held.
+ * @param username Username to look up in USERS.
+ * @return Protocol::STATUS_OK if found, Protocol::STATUS_FAIL if absent, or Protocol::DB_ERROR.
+ */
 int SqliteDatabase::doesUserExistsLocked(const std::string& username)
 {
     const char* sql = "SELECT 1 FROM USERS WHERE USERNAME = ? LIMIT 1;";
@@ -203,6 +238,7 @@ int SqliteDatabase::doesUserExistsLocked(const std::string& username)
         return Protocol::DB_ERROR;
     }
 
+    // Bind text parameter safely to eliminate SQL injection risk.
     sqlite3_bind_text(stmt, 1, username.c_str(), -1, SQLITE_TRANSIENT);
     const int stepRes = sqlite3_step(stmt);
     sqlite3_finalize(stmt);
@@ -218,12 +254,23 @@ int SqliteDatabase::doesUserExistsLocked(const std::string& username)
     return Protocol::DB_ERROR;
 }
 
+/**
+ * @brief Thread-safe check determining whether a username is registered.
+ * @param username Username to look up.
+ * @return Protocol::STATUS_OK if found, Protocol::STATUS_FAIL if absent, or Protocol::DB_ERROR.
+ */
 int SqliteDatabase::doesUserExists(const std::string& username)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
     return doesUserExistsLocked(username);
 }
 
+/**
+ * @brief Thread-safe verification checking whether a username/password pair matches a DB record.
+ * @param username Registered username.
+ * @param password Candidate password.
+ * @return Protocol::STATUS_OK on match, Protocol::STATUS_FAIL on mismatch, or Protocol::DB_ERROR.
+ */
 int SqliteDatabase::doesPasswordMatch(const std::string& username, const std::string& password)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -253,6 +300,16 @@ int SqliteDatabase::doesPasswordMatch(const std::string& username, const std::st
     return Protocol::DB_ERROR;
 }
 
+/**
+ * @brief Inserts a new user record into USERS using parameterized SQL bindings.
+ * @param username Unique username.
+ * @param password Validated user password.
+ * @param email Validated email address.
+ * @param address Optional residential address.
+ * @param phone Optional phone number.
+ * @param birthDate Optional birth date.
+ * @return Protocol::STATUS_OK on successful insertion; Protocol::STATUS_FAIL if duplicate or DB error.
+ */
 int SqliteDatabase::addNewUser(
     const std::string& username,
     const std::string& password,
@@ -294,6 +351,11 @@ int SqliteDatabase::addNewUser(
         : static_cast<int>(Protocol::STATUS_FAIL);
 }
 
+/**
+ * @brief Selects up to @p num randomized multiple-choice trivia questions from QUESTIONS.
+ * @param num Maximum number of questions to fetch.
+ * @return List of Question objects with index 0 holding the canonical correct answer.
+ */
 std::list<Question> SqliteDatabase::getQuestions(int num)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -318,6 +380,7 @@ std::list<Question> SqliteDatabase::getQuestions(int num)
 
     while (sqlite3_step(stmt) == SQLITE_ROW)
     {
+        // Safely convert nullable SQLite UTF-8 column pointers to std::string.
         auto readCol = [stmt](int idx) -> std::string {
             const unsigned char* text = sqlite3_column_text(stmt, idx);
             return text ? reinterpret_cast<const char*>(text) : "";
@@ -337,6 +400,15 @@ std::list<Question> SqliteDatabase::getQuestions(int num)
     return questions;
 }
 
+/**
+ * @brief Inserts a custom user-submitted trivia question into QUESTIONS (v4.0.1 bonus).
+ * @param question Question prompt text.
+ * @param correctAnswer Correct answer text.
+ * @param ans2 First wrong answer.
+ * @param ans3 Second wrong answer.
+ * @param ans4 Third wrong answer.
+ * @return True if inserted cleanly; otherwise false.
+ */
 bool SqliteDatabase::addQuestion(
     const std::string& question,
     const std::string& correctAnswer,
@@ -368,6 +440,15 @@ bool SqliteDatabase::addQuestion(
     return stepRes == SQLITE_DONE;
 }
 
+/**
+ * @brief Records one completed match's performance metrics for a player into GAME_STATISTICS.
+ * @param username Player username.
+ * @param correctAnswers Correct answers achieved in the match.
+ * @param totalAnswers Total questions attempted in the match.
+ * @param avgAnswerTime Average answer latency in seconds.
+ * @param score Computed match score.
+ * @return True if inserted cleanly; otherwise false.
+ */
 bool SqliteDatabase::submitGameStatistics(
     const std::string& username,
     int correctAnswers,
@@ -399,6 +480,11 @@ bool SqliteDatabase::submitGameStatistics(
     return stepRes == SQLITE_DONE;
 }
 
+/**
+ * @brief Computes a player's mean answer time across all recorded games.
+ * @param name Player username.
+ * @return Mean answer time in seconds, or 0.0f if no games exist.
+ */
 float SqliteDatabase::getPlayerAverageAnswerTime(const std::string& name)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -407,6 +493,11 @@ float SqliteDatabase::getPlayerAverageAnswerTime(const std::string& name)
         name);
 }
 
+/**
+ * @brief Sums all correct answers achieved by a player across all recorded games.
+ * @param name Player username.
+ * @return Cumulative correct answer count.
+ */
 int SqliteDatabase::getNumOfCorrectAnswers(const std::string& name)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -415,6 +506,11 @@ int SqliteDatabase::getNumOfCorrectAnswers(const std::string& name)
         name);
 }
 
+/**
+ * @brief Sums all attempted answers submitted by a player across all recorded games.
+ * @param name Player username.
+ * @return Cumulative total answer count.
+ */
 int SqliteDatabase::getNumOfTotalAnswers(const std::string& name)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -423,6 +519,11 @@ int SqliteDatabase::getNumOfTotalAnswers(const std::string& name)
         name);
 }
 
+/**
+ * @brief Counts total completed matches recorded for a player.
+ * @param name Player username.
+ * @return Number of games played.
+ */
 int SqliteDatabase::getNumOfPlayerGames(const std::string& name)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -431,6 +532,11 @@ int SqliteDatabase::getNumOfPlayerGames(const std::string& name)
         name);
 }
 
+/**
+ * @brief Sums a player's cumulative score across all recorded matches.
+ * @param name Player username.
+ * @return Total career score.
+ */
 int SqliteDatabase::getPlayerScore(const std::string& name)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -439,6 +545,10 @@ int SqliteDatabase::getPlayerScore(const std::string& name)
         name);
 }
 
+/**
+ * @brief Aggregates and ranks the top players globally by cumulative score.
+ * @return Alternating vector of [username, scoreString, ...] limited to Protocol::TOP_HIGH_SCORES_LIMIT.
+ */
 std::vector<std::string> SqliteDatabase::getHighScore()
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -472,6 +582,12 @@ std::vector<std::string> SqliteDatabase::getHighScore()
     return scores;
 }
 
+/**
+ * @brief Upserts a named hex-encoded cryptographic key into CRYPTO_KEYS (v5.0.0 bonus).
+ * @param keyName Unique key identifier.
+ * @param keyHex Hexadecimal representation of the key bytes.
+ * @return True if persisted successfully; otherwise false.
+ */
 bool SqliteDatabase::saveCryptoKey(const std::string& keyName, const std::string& keyHex)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -495,6 +611,11 @@ bool SqliteDatabase::saveCryptoKey(const std::string& keyName, const std::string
     return stepRes == SQLITE_DONE;
 }
 
+/**
+ * @brief Loads a named hex-encoded cryptographic key from CRYPTO_KEYS.
+ * @param keyName Unique key identifier.
+ * @return Stored hex string, or empty string if the key does not exist.
+ */
 std::string SqliteDatabase::loadCryptoKey(const std::string& keyName)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -523,6 +644,15 @@ std::string SqliteDatabase::loadCryptoKey(const std::string& keyName)
     return keyHex;
 }
 
+/**
+ * @brief Executes a single-parameter SQL query and extracts column 0 as a float.
+ *
+ * Caller must hold m_mutex before invoking this helper.
+ *
+ * @param sql Parameterized SQL query with one text placeholder (?).
+ * @param param String value bound to placeholder 1.
+ * @return Floating-point result, or 0.0f on error/empty result.
+ */
 float SqliteDatabase::querySingleFloatLocked(const std::string& sql, const std::string& param)
 {
     sqlite3_stmt* stmt = nullptr;
@@ -545,6 +675,15 @@ float SqliteDatabase::querySingleFloatLocked(const std::string& sql, const std::
     return result;
 }
 
+/**
+ * @brief Executes a single-parameter SQL query and extracts column 0 as an integer.
+ *
+ * Caller must hold m_mutex before invoking this helper.
+ *
+ * @param sql Parameterized SQL query with one text placeholder (?).
+ * @param param String value bound to placeholder 1.
+ * @return Integer result, or 0 on error/empty result.
+ */
 int SqliteDatabase::querySingleIntLocked(const std::string& sql, const std::string& param)
 {
     sqlite3_stmt* stmt = nullptr;

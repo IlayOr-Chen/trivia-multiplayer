@@ -26,6 +26,12 @@ namespace TriviaClient
         private bool _isSubmitting;
         private bool _gameEndedOnServer;
 
+        /// <summary>
+        /// Initializes the live trivia Game window, timers, and loads the first question from the server.
+        /// </summary>
+        /// <param name="loggedUsername">Currently logged-in player's username.</param>
+        /// <param name="totalQuestions">Total number of questions configured for the match.</param>
+        /// <param name="answerTimeout">Per-question countdown limit in seconds.</param>
         public Game(string loggedUsername, int totalQuestions, int answerTimeout)
         {
             InitializeComponent();
@@ -55,6 +61,7 @@ namespace TriviaClient
             LoadNextQuestion();
         }
 
+        /// <summary>Refreshes the top HUD counters (remaining questions, correct score, timer).</summary>
         private void UpdateHud()
         {
             int remaining = Math.Max(0, _totalQuestions - _questionsAnswered);
@@ -63,6 +70,10 @@ namespace TriviaClient
             TimerText.Text = $"{_secondsRemaining}s";
         }
 
+        /// <summary>
+        /// Requests GET_QUESTION from the server, populates the 4 answer buttons, and starts the timer.
+        /// Transitions to the waiting-for-results view when no questions remain.
+        /// </summary>
         private void LoadNextQuestion()
         {
             try
@@ -81,6 +92,7 @@ namespace TriviaClient
                 }
 
                 GetQuestionResponse res = JsonResponseDeserializer.Deserialize<GetQuestionResponse>(packet.Payload);
+                // Status 0 indicates the player has completed every question in the match.
                 if (res.status != ProtocolConstants.StatusOk || res.answers.Count == 0)
                 {
                     EnterWaitingForResults();
@@ -120,6 +132,11 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>
+        /// Decrements the per-question timer once per second and submits a timeout answer (ID 0) at zero.
+        /// </summary>
+        /// <param name="sender">Question DispatcherTimer.</param>
+        /// <param name="e">Tick event arguments.</param>
         private async void QuestionTimer_Tick(object? sender, EventArgs e)
         {
             _secondsRemaining--;
@@ -132,6 +149,11 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>
+        /// Handles user click on one of the 4 answer buttons and submits the chosen answer ID.
+        /// </summary>
+        /// <param name="sender">Clicked answer Button whose Tag holds the answer ID ("1".."4").</param>
+        /// <param name="e">Routed click arguments.</param>
         private async void AnswerButton_Click(object sender, RoutedEventArgs e)
         {
             if (_isSubmitting || sender is not Button btn || !int.TryParse(btn.Tag?.ToString(), out int answerId))
@@ -142,8 +164,14 @@ namespace TriviaClient
             await SubmitSelectedAnswerAsync(answerId);
         }
 
+        /// <summary>
+        /// Submits <paramref name="answerId"/> to the server, highlights correct/wrong answers briefly, and loads next question.
+        /// </summary>
+        /// <param name="answerId">Chosen answer ID (1..4) or ProtocolConstants.TimeoutAnswerId (0) on timeout.</param>
+        /// <returns>Asynchronous task completing after brief visual feedback and loading the next question.</returns>
         private async Task SubmitSelectedAnswerAsync(int answerId)
         {
+            // Guard against double-clicks or timer ticks racing with a manual selection.
             if (_isSubmitting)
             {
                 return;
@@ -197,6 +225,7 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>Switches the view to the waiting panel and begins polling GET_GAME_RESULTS.</summary>
         private void EnterWaitingForResults()
         {
             _questionTimer.Stop();
@@ -211,6 +240,9 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>
+        /// Polls GET_GAME_RESULTS until all players finish, then displays the ranked Results leaderboard.
+        /// </summary>
         private void PollGameResults()
         {
             try
@@ -246,6 +278,11 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>
+        /// Sends LEAVE_GAME if the match is still active on the server and returns to MainWindow.
+        /// </summary>
+        /// <param name="sender">Leave Game button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnLeaveGame_Click(object sender, RoutedEventArgs e)
         {
             _questionTimer.Stop();
@@ -267,12 +304,17 @@ namespace TriviaClient
             Close();
         }
 
+        /// <summary>Returns to MainWindow from the completed Match Results screen.</summary>
+        /// <param name="sender">Return to Main Menu button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnBackToMenu_Click(object sender, RoutedEventArgs e)
         {
             Application.Current.MainWindow?.Show();
             Close();
         }
 
+        /// <summary>Enables or disables all 4 answer buttons simultaneously.</summary>
+        /// <param name="enabled">True to allow clicks; false to lock during feedback delay.</param>
         private void SetAnswerButtonsEnabled(bool enabled)
         {
             foreach (Button btn in _answerButtons)
@@ -281,6 +323,7 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>Resets all 4 answer buttons back to the default accent background brush.</summary>
         private void ResetAnswerButtonStyles()
         {
             Brush defaultBrush = (Brush)FindResource("PrimaryAccentBrush");
@@ -290,6 +333,9 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>Highlights the correct answer button in green and any wrong selection in red.</summary>
+        /// <param name="selectedId">Answer ID selected by the user (0 if timed out).</param>
+        /// <param name="correctId">Server-reported correct answer ID (1..4).</param>
         private void HighlightAnswers(int selectedId, int correctId)
         {
             Brush successBrush = (Brush)FindResource("SuccessBrush");

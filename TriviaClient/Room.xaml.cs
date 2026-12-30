@@ -16,6 +16,11 @@ namespace TriviaClient
         private int _questionCount = 5;
         private int _answerTimeout = 15;
 
+        /// <summary>
+        /// Initializes the Room lobby window and begins 3-second GET_ROOM_STATE polling.
+        /// </summary>
+        /// <param name="loggedUsername">Currently logged-in player's username.</param>
+        /// <param name="isAdmin">True if the player created the room; false if joined as a member.</param>
         public Room(string loggedUsername, bool isAdmin)
         {
             InitializeComponent();
@@ -23,6 +28,7 @@ namespace TriviaClient
             _isAdmin = isAdmin;
             ShowLoggedUser.Text = $"Player: {loggedUsername}";
 
+            // Display Start/Close controls only to the room host; members see Leave Room.
             AdminButtonsPanel.Visibility = isAdmin ? Visibility.Visible : Visibility.Collapsed;
             BtnLeaveRoom.Visibility = isAdmin ? Visibility.Collapsed : Visibility.Visible;
 
@@ -37,12 +43,16 @@ namespace TriviaClient
             _pollTimer.Start();
         }
 
+        /// <summary>
+        /// Polls GET_ROOM_STATE to refresh connected players and detect admin room close or match start.
+        /// </summary>
         private void PollRoomState()
         {
             try
             {
                 ServerPacket packet = NetworkClient.Instance.SendAndReceive(RequestCode.GetRoomState);
 
+                // Server responds with LEAVE_ROOM if the administrator deleted the lobby.
                 if (packet.Code == ResponseCode.LeaveRoom)
                 {
                     _pollTimer.Stop();
@@ -63,6 +73,7 @@ namespace TriviaClient
                     RoomDetailsText.Text = $"Max Players: {state.maxPlayers}   |   Questions: {state.questionCount}   |   Time per Question: {state.answerTimeout}s";
                     PlayersListBox.ItemsSource = state.players;
 
+                    // Transition members automatically into the live Game window once the host starts.
                     if (state.hasGameBegun)
                     {
                         _pollTimer.Stop();
@@ -77,6 +88,11 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>
+        /// Sends START_GAME (admin only) and launches the interactive Game window.
+        /// </summary>
+        /// <param name="sender">Start Game button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnStartGame_Click(object sender, RoutedEventArgs e)
         {
             try
@@ -100,6 +116,11 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>
+        /// Sends CLOSE_ROOM (admin only), deletes the room, and returns to the main menu.
+        /// </summary>
+        /// <param name="sender">Close Room button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnCloseRoom_Click(object sender, RoutedEventArgs e)
         {
             try
@@ -122,6 +143,11 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>
+        /// Sends LEAVE_ROOM (member only) and returns the player to the main menu.
+        /// </summary>
+        /// <param name="sender">Leave Room button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnLeaveRoom_Click(object sender, RoutedEventArgs e)
         {
             try
@@ -145,12 +171,16 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>Returns to MainWindow after acknowledging an admin-initiated room closure.</summary>
+        /// <param name="sender">Back to Menu button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnReturnMenu_Click(object sender, RoutedEventArgs e)
         {
             Application.Current.MainWindow?.Show();
             Close();
         }
 
+        /// <summary>Opens the Game window with the room's question count and timeout settings.</summary>
         private void LaunchGameWindow()
         {
             var gameWindow = new Game(_loggedUsername, _questionCount, _answerTimeout);

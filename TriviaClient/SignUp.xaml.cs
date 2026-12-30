@@ -4,15 +4,21 @@ using System.Windows;
 namespace TriviaClient
 {
     /// <summary>
-    /// Registration window supporting extended user profile fields validated via server regex rules.
+    /// Registration window supporting extended user profile fields validated via server regex rules (v1.0.4).
     /// </summary>
     public partial class SignUp : Window
     {
+        /// <summary>Initializes the registration window components.</summary>
         public SignUp()
         {
             InitializeComponent();
         }
 
+        /// <summary>
+        /// Validates non-empty required inputs, sends a SIGNUP request, and displays server feedback.
+        /// </summary>
+        /// <param name="sender">Register button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnSignUp_Click(object sender, RoutedEventArgs e)
         {
             string username = UsernameTextBox.Text.Trim();
@@ -60,11 +66,15 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>Returns to the login screen without registering.</summary>
+        /// <param name="sender">Back button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnBack_Click(object sender, RoutedEventArgs e)
         {
             ReturnToMainWindow();
         }
 
+        /// <summary>Shows MainWindow and closes this SignUp dialog.</summary>
         private void ReturnToMainWindow()
         {
             Application.Current.MainWindow?.Show();

@@ -4,16 +4,31 @@
 #include "ProtocolConstants.h"
 #include "RequestHandlerFactory.h"
 
+/**
+ * @brief Constructs a LoginRequestHandler bound to the shared handler factory.
+ * @param factory Reference to the RequestHandlerFactory.
+ */
 LoginRequestHandler::LoginRequestHandler(RequestHandlerFactory& factory)
     : m_handlerFactory(factory)
 {
 }
 
+/**
+ * @brief Checks whether the incoming request is LOGIN or SIGNUP.
+ * @param req Incoming parsed request envelope.
+ * @return True if req.id is LOGIN or SIGNUP; otherwise false.
+ */
 bool LoginRequestHandler::isRequestRelevant(const RequestInfo& req)
 {
     return req.id == RequestId::LOGIN || req.id == RequestId::SIGNUP;
 }
 
+/**
+ * @brief Dispatches LOGIN or SIGNUP requests to their dedicated handler methods.
+ * @param reqInfo Incoming request envelope.
+ * @param socket Active client TCP socket handle.
+ * @return RequestResult containing the serialized response and next state handler.
+ */
 RequestResult LoginRequestHandler::handleRequest(const RequestInfo& reqInfo, SOCKET socket)
 {
     switch (reqInfo.id)
@@ -34,6 +49,11 @@ RequestResult LoginRequestHandler::handleRequest(const RequestInfo& reqInfo, SOC
     }
 }
 
+/**
+ * @brief Deserializes a SIGNUP payload, validates/registers the user, and stays in Login state.
+ * @param reqInfo Incoming SIGNUP request envelope.
+ * @return SignupResponse on success or ErrorResponse with validation reason on failure.
+ */
 RequestResult LoginRequestHandler::signup(const RequestInfo& reqInfo)
 {
     RequestResult reqResult;
@@ -61,10 +81,17 @@ RequestResult LoginRequestHandler::signup(const RequestInfo& reqInfo)
     SignupResponse signupRes;
     signupRes.status = Protocol::STATUS_OK;
     reqResult.response = JsonResponsePacketSerializer::serializeSignupResponse(signupRes);
+    // Remain in LoginRequestHandler so the client explicitly logs in after registering.
     reqResult.newHandler = this;
     return reqResult;
 }
 
+/**
+ * @brief Deserializes a LOGIN payload, authenticates the user, and transitions to MenuRequestHandler.
+ * @param reqInfo Incoming LOGIN request envelope.
+ * @param socket Active client TCP socket handle associated with the new session.
+ * @return LoginResponse + MenuRequestHandler on success, or ErrorResponse + this on failure.
+ */
 RequestResult LoginRequestHandler::login(const RequestInfo& reqInfo, SOCKET socket)
 {
     RequestResult reqResult;

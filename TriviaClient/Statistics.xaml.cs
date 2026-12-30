@@ -9,6 +9,10 @@ namespace TriviaClient
     /// </summary>
     public partial class Statistics : Window
     {
+        /// <summary>
+        /// Initializes the Statistics window and loads the user's career metrics from the server.
+        /// </summary>
+        /// <param name="loggedUsername">Authenticated player's username.</param>
         public Statistics(string loggedUsername)
         {
             InitializeComponent();
@@ -16,6 +20,9 @@ namespace TriviaClient
             LoadStatistics();
         }
 
+        /// <summary>
+        /// Requests GET_PERSONAL_STATS and formats games played, accuracy, answer breakdown, and score.
+        /// </summary>
         private void LoadStatistics()
         {
             try
@@ -29,6 +36,7 @@ namespace TriviaClient
                 }
 
                 GetPersonalStatsResponse res = JsonResponseDeserializer.Deserialize<GetPersonalStatsResponse>(packet.Payload);
+                // Expected server order: [0] avgTime, [1] correct, [2] total, [3] gamesPlayed, [4] totalScore.
                 if (res.statistics.Count >= 4)
                 {
                     double.TryParse(res.statistics[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double avgTime);
@@ -56,6 +64,9 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>Returns to the main menu window.</summary>
+        /// <param name="sender">Back button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnBack_Click(object sender, RoutedEventArgs e)
         {
             Application.Current.MainWindow?.Show();

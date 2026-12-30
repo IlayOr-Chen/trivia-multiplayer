@@ -9,12 +9,21 @@ namespace TriviaClient
     /// </summary>
     public partial class AddQuestion : Window
     {
+        /// <summary>
+        /// Initializes the AddQuestion window for the currently logged-in user.
+        /// </summary>
+        /// <param name="loggedUsername">Authenticated player's username.</param>
         public AddQuestion(string loggedUsername)
         {
             InitializeComponent();
             ShowLoggedUser.Text = $"Player: {loggedUsername}";
         }
 
+        /// <summary>
+        /// Validates all 5 inputs, sends an ADD_QUESTION request, and resets the form on success.
+        /// </summary>
+        /// <param name="sender">Save Question button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnSubmit_Click(object sender, RoutedEventArgs e)
         {
             string question = QuestionTextBox.Text.Trim();
@@ -69,6 +78,9 @@ namespace TriviaClient
             }
         }
 
+        /// <summary>Returns to the main menu window.</summary>
+        /// <param name="sender">Back button source.</param>
+        /// <param name="e">Routed click arguments.</param>
         private void BtnBack_Click(object sender, RoutedEventArgs e)
         {
             Application.Current.MainWindow?.Show();

@@ -1,11 +1,22 @@
 #include "JsonRequestPacketDeserializer.h"
 
+/**
+ * @brief Converts a raw UTF-8 byte buffer into a parsed nlohmann::json object.
+ * @param buffer Raw UTF-8 JSON bytes extracted from the incoming binary packet.
+ * @return Parsed JSON document.
+ * @throws nlohmann::json::parse_error If the payload is not valid JSON.
+ */
 json JsonRequestPacketDeserializer::parseJson(const std::vector<unsigned char>& buffer)
 {
     std::string payload(buffer.begin(), buffer.end());
     return json::parse(payload);
 }
 
+/**
+ * @brief Deserializes a LOGIN request JSON buffer into a LoginRequest struct.
+ * @param buffer Raw UTF-8 JSON payload bytes.
+ * @return Populated LoginRequest containing username and password.
+ */
 LoginRequest JsonRequestPacketDeserializer::deserializeLoginRequest(const std::vector<unsigned char>& buffer)
 {
     const json j = parseJson(buffer);
@@ -16,6 +27,11 @@ LoginRequest JsonRequestPacketDeserializer::deserializeLoginRequest(const std::v
     return req;
 }
 
+/**
+ * @brief Deserializes a SIGNUP request JSON buffer (with optional v1.0.4 extended profile fields).
+ * @param buffer Raw UTF-8 JSON payload bytes.
+ * @return Populated SignUpRequest struct.
+ */
 SignUpRequest JsonRequestPacketDeserializer::deserializeSignupRequest(const std::vector<unsigned char>& buffer)
 {
     const json j = parseJson(buffer);
@@ -24,13 +40,18 @@ SignUpRequest JsonRequestPacketDeserializer::deserializeSignupRequest(const std:
     req.username = j.at("username").get<std::string>();
     req.password = j.at("password").get<std::string>();
     req.email = j.at("email").get<std::string>();
-    // Optional v1.0.4 bonus profile fields default to empty string when omitted.
+    // Optional v1.0.4 bonus profile fields default cleanly to empty strings when omitted.
     req.address = j.value("address", "");
     req.phone = j.value("phone", "");
     req.birthDate = j.value("birthDate", "");
     return req;
 }
 
+/**
+ * @brief Deserializes a GET_PLAYERS_IN_ROOM request JSON buffer.
+ * @param buffer Raw UTF-8 JSON payload bytes.
+ * @return Populated GetPlayersInRoomRequest containing roomId.
+ */
 GetPlayersInRoomRequest JsonRequestPacketDeserializer::deserializeGetPlayersRequest(const std::vector<unsigned char>& buffer)
 {
     const json j = parseJson(buffer);
@@ -40,6 +61,11 @@ GetPlayersInRoomRequest JsonRequestPacketDeserializer::deserializeGetPlayersRequ
     return req;
 }
 
+/**
+ * @brief Deserializes a JOIN_ROOM request JSON buffer.
+ * @param buffer Raw UTF-8 JSON payload bytes.
+ * @return Populated JoinRoomRequest containing roomId.
+ */
 JoinRoomRequest JsonRequestPacketDeserializer::deserializeJoinRoomRequest(const std::vector<unsigned char>& buffer)
 {
     const json j = parseJson(buffer);
@@ -49,6 +75,11 @@ JoinRoomRequest JsonRequestPacketDeserializer::deserializeJoinRoomRequest(const 
     return req;
 }
 
+/**
+ * @brief Deserializes a CREATE_ROOM request JSON buffer.
+ * @param buffer Raw UTF-8 JSON payload bytes.
+ * @return Populated CreateRoomRequest containing roomName, maxUsers, questionCount, and answerTimeout.
+ */
 CreateRoomRequest JsonRequestPacketDeserializer::deserializeCreateRoomRequest(const std::vector<unsigned char>& buffer)
 {
     const json j = parseJson(buffer);
@@ -61,6 +92,11 @@ CreateRoomRequest JsonRequestPacketDeserializer::deserializeCreateRoomRequest(co
     return req;
 }
 
+/**
+ * @brief Deserializes a SUBMIT_ANSWER request JSON buffer (v4.0.0).
+ * @param buffer Raw UTF-8 JSON payload bytes.
+ * @return Populated SubmitAnswerRequest containing selected answerId (1..4 or 0 for timeout).
+ */
 SubmitAnswerRequest JsonRequestPacketDeserializer::deserializeSubmitAnswerRequest(const std::vector<unsigned char>& buffer)
 {
     const json j = parseJson(buffer);
@@ -70,6 +106,11 @@ SubmitAnswerRequest JsonRequestPacketDeserializer::deserializeSubmitAnswerReques
     return req;
 }
 
+/**
+ * @brief Deserializes an ADD_QUESTION request JSON buffer (v4.0.1 bonus).
+ * @param buffer Raw UTF-8 JSON payload bytes.
+ * @return Populated AddQuestionRequest containing the question prompt and 4 answer choices.
+ */
 AddQuestionRequest JsonRequestPacketDeserializer::deserializeAddQuestionRequest(const std::vector<unsigned char>& buffer)
 {
     const json j = parseJson(buffer);

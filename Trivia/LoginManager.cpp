@@ -4,17 +4,35 @@
 #include <algorithm>
 #include <iostream>
 
+/**
+ * @brief Constructs LoginManager backed by an abstract database interface.
+ * @param database Non-owning pointer to an opened IDataBase instance.
+ */
 LoginManager::LoginManager(IDataBase* database)
     : m_database(database)
 {
 }
 
+/**
+ * @brief Clears all active in-memory user sessions safely on shutdown.
+ */
 LoginManager::~LoginManager()
 {
     std::lock_guard<std::mutex> lock(m_mutex);
     m_loggedUsers.clear();
 }
 
+/**
+ * @brief Validates signup fields via regex and registers a new account in the database.
+ * @param username Candidate username.
+ * @param password Candidate password.
+ * @param email Candidate email address.
+ * @param address Optional residential address.
+ * @param phone Optional phone number.
+ * @param birthDate Optional birth date.
+ * @param errorMsg Output string populated with a specific error message if registration fails.
+ * @return Protocol::STATUS_OK on success; Protocol::STATUS_FAIL otherwise.
+ */
 int LoginManager::signup(
     const std::string& username,
     const std::string& password,
@@ -26,6 +44,7 @@ int LoginManager::signup(
 {
     try
     {
+        // Reject malformed fields before hitting the database lock.
         errorMsg = InputValidator::validateSignupFields(
             username, password, email, address, phone, birthDate);
         if (!errorMsg.empty())
@@ -53,6 +72,14 @@ int LoginManager::signup(
     }
 }
 
+/**
+ * @brief Verifies credentials against the database and opens a session if not already logged in.
+ * @param username Candidate username.
+ * @param password Candidate password.
+ * @param socket Active client TCP socket handle.
+ * @param errorMsg Output string populated with a descriptive failure reason on error.
+ * @return Protocol::STATUS_OK on successful authentication; Protocol::STATUS_FAIL otherwise.
+ */
 int LoginManager::login(
     const std::string& username,
     const std::string& password,
@@ -63,6 +90,7 @@ int LoginManager::login(
     {
         std::lock_guard<std::mutex> lock(m_mutex);
 
+        // Enforce single concurrent session per username across all connected clients.
         if (isUserLoggedInLocked(username))
         {
             errorMsg = "User is already logged in from another client.";
@@ -92,6 +120,11 @@ int LoginManager::login(
     }
 }
 
+/**
+ * @brief Removes an authenticated user from the active session list by username.
+ * @param username Username to log out.
+ * @return Protocol::STATUS_OK if found and removed; Protocol::STATUS_FAIL otherwise.
+ */
 int LoginManager::logout(const std::string& username)
 {
     try
@@ -117,6 +150,11 @@ int LoginManager::logout(const std::string& username)
     }
 }
 
+/**
+ * @brief Removes whichever authenticated session belongs to a disconnecting client socket.
+ * @param socket Disconnected client TCP socket handle.
+ * @return Username of the logged-out session, or empty string if the socket was unauthenticated.
+ */
 std::string LoginManager::logoutBySocket(SOCKET socket)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -135,6 +173,14 @@ std::string LoginManager::logoutBySocket(SOCKET socket)
     return "";
 }
 
+/**
+ * @brief Internal helper checking whether @p username already holds an active session.
+ *
+ * Caller must hold m_mutex before invoking this helper.
+ *
+ * @param username Username to check.
+ * @return True if currently logged in; otherwise false.
+ */
 bool LoginManager::isUserLoggedInLocked(const std::string& username) const
 {
     return std::any_of(m_loggedUsers.begin(), m_loggedUsers.end(),

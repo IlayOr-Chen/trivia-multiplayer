@@ -4,6 +4,13 @@
 #include <cmath>
 #include <random>
 
+/**
+ * @brief Initializes a multiplayer Game session with shared questions and per-player tracking state.
+ * @param gameId Unique game identifier (matches the originating room ID).
+ * @param questions Ordered vector of trivia questions shared across all participants.
+ * @param players List of players entering the match.
+ * @param answerTimeout Maximum seconds allowed per question.
+ */
 Game::Game(
     unsigned int gameId,
     std::vector<Question> questions,
@@ -21,6 +28,17 @@ Game::Game(
     }
 }
 
+/**
+ * @brief Issues the player's next trivia question with randomly shuffled answer choices (IDs 1..4).
+ *
+ * Records the steady_clock start timestamp on first issue so server-side latency measurement
+ * cannot be forged by the client.
+ *
+ * @param user Requesting player.
+ * @param outQuestion Output parameter populated with the question text.
+ * @param outAnswers Output map of shuffled answer IDs (1..4) to answer text.
+ * @return True if a question was returned; false if the player completed all questions.
+ */
 bool Game::getQuestionForUser(
     const LoggedUser& user,
     std::string& outQuestion,
@@ -44,13 +62,13 @@ bool Game::getQuestionForUser(
     const Question& currentQuestion = m_questions[data.currentQuestionIndex];
     outQuestion = currentQuestion.getQuestion();
 
-    // If re-requested before submission, return the same shuffled ordering.
+    // Only shuffle and start the timer once per question; duplicate polls reuse the same mapping.
     if (!data.questionIssued)
     {
         std::vector<std::string> answers = currentQuestion.getPossibleAnswers();
         const std::string correctText = currentQuestion.getCorrectAnswer();
 
-        // Shuffle candidate answers using a thread-local Mersenne Twister seeded from hardware entropy.
+        // Shuffle answer choices with a thread-local Mersenne Twister seeded from hardware entropy.
         thread_local std::mt19937 rng(std::random_device{}());
         std::shuffle(answers.begin(), answers.end(), rng);
 
@@ -75,6 +93,13 @@ bool Game::getQuestionForUser(
     return true;
 }
 
+/**
+ * @brief Evaluates a submitted answer, updates running accuracy and average answer time, and advances.
+ * @param user Submitting player.
+ * @param answerId Selected answer ID (1..4), or Protocol::TIMEOUT_ANSWER_ID (0) if timed out.
+ * @param outCorrectAnswerId Output parameter set to the correct answer ID for UI feedback.
+ * @return True if accepted and recorded; false if the player had no active pending question.
+ */
 bool Game::submitAnswer(
     const LoggedUser& user,
     unsigned int answerId,
@@ -94,6 +119,7 @@ bool Game::submitAnswer(
         return false;
     }
 
+    // Clamp elapsed answer time to [0, m_answerTimeout] seconds to handle minor network jitter.
     const auto now = std::chrono::steady_clock::now();
     double elapsedSec = std::chrono::duration<double>(now - data.questionStartTime).count();
     if (elapsedSec < 0.0)
@@ -107,7 +133,7 @@ bool Game::submitAnswer(
 
     outCorrectAnswerId = data.currentCorrectAnswerId;
 
-    // Answer ID 0 represents client timeout and is always evaluated as incorrect.
+    // Answer ID 0 represents client timeout and is always counted as incorrect.
     if (answerId != Protocol::TIMEOUT_ANSWER_ID && answerId == data.currentCorrectAnswerId)
     {
         data.correctAnswerCount++;
@@ -135,6 +161,11 @@ bool Game::submitAnswer(
     return true;
 }
 
+/**
+ * @brief Marks a player as departed while keeping their partial score visible in final results.
+ * @param user Departing or disconnecting player.
+ * @param db Database interface used to persist partial match stats immediately.
+ */
 void Game::removePlayer(const LoggedUser& user, IDataBase* db)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -142,12 +173,17 @@ void Game::removePlayer(const LoggedUser& user, IDataBase* db)
     auto it = m_players.find(user);
     if (it != m_players.end())
     {
+        // Mark finished so remaining peers are never deadlocked waiting on a departed player.
         it->second.hasLeft = true;
         it->second.hasFinished = true;
         persistPlayerStatsLocked(it->first.getUserName(), it->second, db);
     }
 }
 
+/**
+ * @brief Checks whether every participant has finished all questions or left the match.
+ * @return True if all players are done; false if any player is still answering.
+ */
 bool Game::areAllPlayersFinished() const
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -161,6 +197,11 @@ bool Game::areAllPlayersFinished() const
     return true;
 }
 
+/**
+ * @brief Persists any unpersisted player statistics to SQLite and returns the ranked leaderboard.
+ * @param db Database interface used to store completed game stats.
+ * @return Vector of PlayerResults sorted descending by score (tie-break: lower average answer time).
+ */
 std::vector<PlayerResults> Game::getGameResults(IDataBase* db)
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -183,7 +224,7 @@ std::vector<PlayerResults> Game::getGameResults(IDataBase* db)
         results.push_back(std::move(row));
     }
 
-    // Rank highest score first; break ties by faster average answer time.
+    // Rank highest score first; break equal scores by faster average response time.
     std::sort(results.begin(), results.end(), [](const PlayerResults& a, const PlayerResults& b) {
         if (a.score != b.score)
         {
@@ -195,6 +236,10 @@ std::vector<PlayerResults> Game::getGameResults(IDataBase* db)
     return results;
 }
 
+/**
+ * @brief Checks whether at least one participant has not explicitly left the game.
+ * @return True if active participants remain; false if all players have departed.
+ */
 bool Game::hasActivePlayers() const
 {
     std::lock_guard<std::mutex> lock(m_mutex);
@@ -208,6 +253,15 @@ bool Game::hasActivePlayers() const
     return false;
 }
 
+/**
+ * @brief Computes a player's numeric match score rewarding accuracy and fast answers.
+ *
+ * Formula: max(1, correctAnswers * 100 - round(avgAnswerTime * 5)), or 0 when correctAnswers == 0.
+ *
+ * @param correctAnswers Number of correct answers in the match.
+ * @param avgAnswerTime Average seconds spent per question.
+ * @return Non-negative integer match score.
+ */
 int Game::calculateScore(unsigned int correctAnswers, float avgAnswerTime)
 {
     if (correctAnswers == 0)
@@ -222,6 +276,15 @@ int Game::calculateScore(unsigned int correctAnswers, float avgAnswerTime)
     return (rawScore > 0) ? rawScore : 1;
 }
 
+/**
+ * @brief Persists a single player's match stats to SQLite exactly once (idempotent under polling).
+ *
+ * Caller must hold m_mutex before invoking this helper.
+ *
+ * @param username Player username.
+ * @param data Player's match state (updated with statsPersisted = true).
+ * @param db Database interface pointer.
+ */
 void Game::persistPlayerStatsLocked(const std::string& username, GameData& data, IDataBase* db)
 {
     if (data.statsPersisted || db == nullptr)
