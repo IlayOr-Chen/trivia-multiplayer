@@ -27,6 +27,7 @@ namespace TriviaClient
             {
                 NetworkClient.Instance.Connect();
                 ConnectionStatusText.Text = $"Connected to {ProtocolConstants.DefaultServerIp}:{ProtocolConstants.DefaultServerPort}";
+                SetProtocolStatus(NetworkClient.Instance.ActiveSecurityDescription);
             }
             catch (Exception ex)
             {
