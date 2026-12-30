@@ -8,7 +8,7 @@
 class IRequestHandler;
 
 /**
- * @brief Binary protocol request opcodes sent by clients to the server.
+ * Binary protocol request opcodes sent by clients to the server.
  */
 enum class RequestId : uint8_t
 {
@@ -36,7 +36,7 @@ enum class RequestId : uint8_t
 };
 
 /**
- * @brief Payload for a LOGIN request.
+ * Payload for a LOGIN request.
  */
 struct LoginRequest
 {
@@ -45,7 +45,7 @@ struct LoginRequest
 };
 
 /**
- * @brief Payload for a SIGNUP request (includes v1.0.4 extended profile fields).
+ * Payload for a SIGNUP request (includes v1.0.4 extended profile fields).
  */
 struct SignUpRequest
 {
@@ -58,7 +58,7 @@ struct SignUpRequest
 };
 
 /**
- * @brief Payload for a GET_PLAYERS_IN_ROOM request.
+ * Payload for a GET_PLAYERS_IN_ROOM request.
  */
 struct GetPlayersInRoomRequest
 {
@@ -66,7 +66,7 @@ struct GetPlayersInRoomRequest
 };
 
 /**
- * @brief Payload for a JOIN_ROOM request.
+ * Payload for a JOIN_ROOM request.
  */
 struct JoinRoomRequest
 {
@@ -74,7 +74,7 @@ struct JoinRoomRequest
 };
 
 /**
- * @brief Payload for a CREATE_ROOM request.
+ * Payload for a CREATE_ROOM request.
  */
 struct CreateRoomRequest
 {
@@ -85,7 +85,7 @@ struct CreateRoomRequest
 };
 
 /**
- * @brief Payload for a SUBMIT_ANSWER request during gameplay (v4.0.0).
+ * Payload for a SUBMIT_ANSWER request during gameplay (v4.0.0).
  */
 struct SubmitAnswerRequest
 {
@@ -93,7 +93,7 @@ struct SubmitAnswerRequest
 };
 
 /**
- * @brief Payload for an ADD_QUESTION request adding a custom trivia question (v4.0.1 bonus).
+ * Payload for an ADD_QUESTION request adding a custom trivia question (v4.0.1 bonus).
  */
 struct AddQuestionRequest
 {
@@ -105,7 +105,7 @@ struct AddQuestionRequest
 };
 
 /**
- * @brief Result returned by a request handler after processing a client packet.
+ * Result returned by a request handler after processing a client packet.
  */
 struct RequestResult
 {
@@ -114,7 +114,7 @@ struct RequestResult
 };
 
 /**
- * @brief Parsed incoming request envelope handed to the active state handler.
+ * Parsed incoming request envelope handed to the active state handler.
  */
 struct RequestInfo
 {

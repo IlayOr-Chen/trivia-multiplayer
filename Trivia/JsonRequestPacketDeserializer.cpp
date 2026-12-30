@@ -1,7 +1,8 @@
 #include "JsonRequestPacketDeserializer.h"
 
 /**
- * @brief Converts a raw UTF-8 byte buffer into a parsed nlohmann::json object.
+ * Converts a raw UTF-8 byte buffer into a parsed nlohmann::json object.
+ *
  * @param buffer Raw UTF-8 JSON bytes extracted from the incoming binary packet.
  * @return Parsed JSON document.
  * @throws nlohmann::json::parse_error If the payload is not valid JSON.
@@ -13,7 +14,8 @@ json JsonRequestPacketDeserializer::parseJson(const std::vector<unsigned char>& 
 }
 
 /**
- * @brief Deserializes a LOGIN request JSON buffer into a LoginRequest struct.
+ * Deserializes a LOGIN request JSON buffer into a LoginRequest struct.
+ *
  * @param buffer Raw UTF-8 JSON payload bytes.
  * @return Populated LoginRequest containing username and password.
  */
@@ -28,7 +30,8 @@ LoginRequest JsonRequestPacketDeserializer::deserializeLoginRequest(const std::v
 }
 
 /**
- * @brief Deserializes a SIGNUP request JSON buffer (with optional v1.0.4 extended profile fields).
+ * Deserializes a SIGNUP request JSON buffer (with optional v1.0.4 extended profile fields).
+ *
  * @param buffer Raw UTF-8 JSON payload bytes.
  * @return Populated SignUpRequest struct.
  */
@@ -48,7 +51,8 @@ SignUpRequest JsonRequestPacketDeserializer::deserializeSignupRequest(const std:
 }
 
 /**
- * @brief Deserializes a GET_PLAYERS_IN_ROOM request JSON buffer.
+ * Deserializes a GET_PLAYERS_IN_ROOM request JSON buffer.
+ *
  * @param buffer Raw UTF-8 JSON payload bytes.
  * @return Populated GetPlayersInRoomRequest containing roomId.
  */
@@ -62,7 +66,8 @@ GetPlayersInRoomRequest JsonRequestPacketDeserializer::deserializeGetPlayersRequ
 }
 
 /**
- * @brief Deserializes a JOIN_ROOM request JSON buffer.
+ * Deserializes a JOIN_ROOM request JSON buffer.
+ *
  * @param buffer Raw UTF-8 JSON payload bytes.
  * @return Populated JoinRoomRequest containing roomId.
  */
@@ -76,7 +81,8 @@ JoinRoomRequest JsonRequestPacketDeserializer::deserializeJoinRoomRequest(const 
 }
 
 /**
- * @brief Deserializes a CREATE_ROOM request JSON buffer.
+ * Deserializes a CREATE_ROOM request JSON buffer.
+ *
  * @param buffer Raw UTF-8 JSON payload bytes.
  * @return Populated CreateRoomRequest containing roomName, maxUsers, questionCount, and answerTimeout.
  */
@@ -93,7 +99,8 @@ CreateRoomRequest JsonRequestPacketDeserializer::deserializeCreateRoomRequest(co
 }
 
 /**
- * @brief Deserializes a SUBMIT_ANSWER request JSON buffer (v4.0.0).
+ * Deserializes a SUBMIT_ANSWER request JSON buffer (v4.0.0).
+ *
  * @param buffer Raw UTF-8 JSON payload bytes.
  * @return Populated SubmitAnswerRequest containing selected answerId (1..4 or 0 for timeout).
  */
@@ -107,7 +114,8 @@ SubmitAnswerRequest JsonRequestPacketDeserializer::deserializeSubmitAnswerReques
 }
 
 /**
- * @brief Deserializes an ADD_QUESTION request JSON buffer (v4.0.1 bonus).
+ * Deserializes an ADD_QUESTION request JSON buffer (v4.0.1 bonus).
+ *
  * @param buffer Raw UTF-8 JSON payload bytes.
  * @return Populated AddQuestionRequest containing the question prompt and 4 answer choices.
  */

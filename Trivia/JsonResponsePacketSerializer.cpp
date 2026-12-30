@@ -1,7 +1,8 @@
 #include "JsonResponsePacketSerializer.h"
 
 /**
- * @brief Encodes a binary protocol frame: [1B opcode][4B big-endian length][payload bytes].
+ * Encodes a binary protocol frame: [1B opcode][4B big-endian length][payload bytes].
+ *
  * @param code Protocol response opcode.
  * @param payload Serialized UTF-8 JSON string or raw encrypted ciphertext bytes.
  * @return Framed byte vector ready to write directly to a TCP socket.
@@ -27,7 +28,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::buildPacket(uint8_t cod
 }
 
 /**
- * @brief Serializes a LoginResponse into a binary frame with opcode LOGIN_RESPONSE.
+ * Serializes a LoginResponse into a binary frame with opcode LOGIN_RESPONSE.
+ *
  * @param res LoginResponse containing operation status.
  * @return Framed binary response packet.
  */
@@ -38,7 +40,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeLoginResponse(
 }
 
 /**
- * @brief Serializes a SignupResponse into a binary frame with opcode SIGNUP_RESPONSE.
+ * Serializes a SignupResponse into a binary frame with opcode SIGNUP_RESPONSE.
+ *
  * @param res SignupResponse containing operation status.
  * @return Framed binary response packet.
  */
@@ -49,7 +52,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeSignupResponse
 }
 
 /**
- * @brief Serializes an ErrorResponse into a binary frame with opcode ERROR_RESPONSE.
+ * Serializes an ErrorResponse into a binary frame with opcode ERROR_RESPONSE.
+ *
  * @param res ErrorResponse containing the human-readable error message.
  * @return Framed binary response packet.
  */
@@ -60,7 +64,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeErrorResponse(
 }
 
 /**
- * @brief Serializes a LogoutResponse into a binary frame with opcode LOGOUT_RESPONSE.
+ * Serializes a LogoutResponse into a binary frame with opcode LOGOUT_RESPONSE.
+ *
  * @param res LogoutResponse containing operation status.
  * @return Framed binary response packet.
  */
@@ -71,7 +76,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeLogoutResponse
 }
 
 /**
- * @brief Serializes a GetRoomsResponse listing all joinable rooms as a JSON array.
+ * Serializes a GetRoomsResponse listing all joinable rooms as a JSON array.
+ *
  * @param res GetRoomsResponse containing status and RoomData list.
  * @return Framed binary response packet.
  */
@@ -98,7 +104,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetRoomsRespon
 }
 
 /**
- * @brief Serializes a GetPlayersInRoomResponse containing member usernames.
+ * Serializes a GetPlayersInRoomResponse containing member usernames.
+ *
  * @param res GetPlayersInRoomResponse containing status and players vector.
  * @return Framed binary response packet.
  */
@@ -112,7 +119,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetPlayersInRo
 }
 
 /**
- * @brief Serializes a GetHighScoreResponse containing top-ranked [username, score] pairs.
+ * Serializes a GetHighScoreResponse containing top-ranked [username, score] pairs.
+ *
  * @param res GetHighScoreResponse containing status and statistics vector.
  * @return Framed binary response packet.
  */
@@ -126,7 +134,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetHighScoreRe
 }
 
 /**
- * @brief Serializes a GetPersonalStatsResponse containing a player's career metrics.
+ * Serializes a GetPersonalStatsResponse containing a player's career metrics.
+ *
  * @param res GetPersonalStatsResponse containing status and formatted statistics vector.
  * @return Framed binary response packet.
  */
@@ -140,7 +149,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetPersonalSta
 }
 
 /**
- * @brief Serializes a JoinRoomResponse with opcode JOIN_ROOM_RESPONSE.
+ * Serializes a JoinRoomResponse with opcode JOIN_ROOM_RESPONSE.
+ *
  * @param res JoinRoomResponse containing operation status.
  * @return Framed binary response packet.
  */
@@ -151,7 +161,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeJoinRoomRespon
 }
 
 /**
- * @brief Serializes a CreateRoomResponse with opcode CREATE_ROOM_RESPONSE.
+ * Serializes a CreateRoomResponse with opcode CREATE_ROOM_RESPONSE.
+ *
  * @param res CreateRoomResponse containing operation status.
  * @return Framed binary response packet.
  */
@@ -162,7 +173,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeCreateRoomResp
 }
 
 /**
- * @brief Serializes a CloseRoomResponse with opcode CLOSE_ROOM_RESPONSE.
+ * Serializes a CloseRoomResponse with opcode CLOSE_ROOM_RESPONSE.
+ *
  * @param res CloseRoomResponse containing operation status.
  * @return Framed binary response packet.
  */
@@ -173,7 +185,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeCloseRoomRespo
 }
 
 /**
- * @brief Serializes a StartGameResponse with opcode START_GAME_RESPONSE.
+ * Serializes a StartGameResponse with opcode START_GAME_RESPONSE.
+ *
  * @param res StartGameResponse containing operation status.
  * @return Framed binary response packet.
  */
@@ -184,7 +197,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeStartGameRespo
 }
 
 /**
- * @brief Serializes a GetRoomStateResponse describing live lobby configuration and players.
+ * Serializes a GetRoomStateResponse describing live lobby configuration and players.
+ *
  * @param res GetRoomStateResponse snapshot.
  * @return Framed binary response packet.
  */
@@ -203,7 +217,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetRoomStateRe
 }
 
 /**
- * @brief Serializes a LeaveRoomResponse with opcode LEAVE_ROOM_RESPONSE.
+ * Serializes a LeaveRoomResponse with opcode LEAVE_ROOM_RESPONSE.
+ *
  * @param res LeaveRoomResponse containing operation status.
  * @return Framed binary response packet.
  */
@@ -214,7 +229,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeLeaveRoomRespo
 }
 
 /**
- * @brief Serializes a LeaveGameResponse with opcode LEAVE_GAME_RESPONSE (v4.0.0).
+ * Serializes a LeaveGameResponse with opcode LEAVE_GAME_RESPONSE (v4.0.0).
+ *
  * @param res LeaveGameResponse containing operation status.
  * @return Framed binary response packet.
  */
@@ -225,7 +241,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeLeaveGameRespo
 }
 
 /**
- * @brief Serializes a GetQuestionResponse with shuffled answers mapped by stringified IDs "1".."4".
+ * Serializes a GetQuestionResponse with shuffled answers mapped by stringified IDs "1".."4".
+ *
  * @param res GetQuestionResponse containing status, question prompt, and answer map.
  * @return Framed binary response packet.
  */
@@ -246,7 +263,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetQuestionRes
 }
 
 /**
- * @brief Serializes a SubmitAnswerResponse confirming receipt and revealing correctAnswerId (v4.0.0).
+ * Serializes a SubmitAnswerResponse confirming receipt and revealing correctAnswerId (v4.0.0).
+ *
  * @param res SubmitAnswerResponse containing status and correctAnswerId.
  * @return Framed binary response packet.
  */
@@ -260,7 +278,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeSubmitAnswerRe
 }
 
 /**
- * @brief Serializes a GetGameResultsResponse carrying the ranked player results array (v4.0.0).
+ * Serializes a GetGameResultsResponse carrying the ranked player results array (v4.0.0).
+ *
  * @param res GetGameResultsResponse containing status and sorted PlayerResults rows.
  * @return Framed binary response packet.
  */
@@ -286,7 +305,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeGetGameResults
 }
 
 /**
- * @brief Serializes an AddQuestionResponse with opcode ADD_QUESTION_RESPONSE (v4.0.1 bonus).
+ * Serializes an AddQuestionResponse with opcode ADD_QUESTION_RESPONSE (v4.0.1 bonus).
+ *
  * @param res AddQuestionResponse containing operation status.
  * @return Framed binary response packet.
  */
@@ -297,7 +317,8 @@ std::vector<unsigned char> JsonResponsePacketSerializer::serializeAddQuestionRes
 }
 
 /**
- * @brief Serializes a JoinHeadToHeadResponse indicating roomId, admin role, and match status (v4.0.1).
+ * Serializes a JoinHeadToHeadResponse indicating roomId, admin role, and match status (v4.0.1).
+ *
  * @param res JoinHeadToHeadResponse containing matchmaking metadata.
  * @return Framed binary response packet.
  */

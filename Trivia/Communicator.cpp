@@ -13,7 +13,8 @@
 using json = nlohmann::json;
 
 /**
- * @brief Allocates the TCP listening socket and initializes RSA-2048 and OTP crypto engines.
+ * Allocates the TCP listening socket and initializes RSA-2048 and OTP crypto engines.
+ *
  * @param factory Reference to the shared RequestHandlerFactory managing handlers and managers.
  * @throws std::runtime_error If socket creation or cryptographic initialization fails.
  */
@@ -34,7 +35,7 @@ Communicator::Communicator(RequestHandlerFactory& factory)
 }
 
 /**
- * @brief Stops accepting new clients, closes active sockets, and frees all owned handlers/ciphers.
+ * Stops accepting new clients, closes active sockets, and frees all owned handlers/ciphers.
  */
 Communicator::~Communicator()
 {
@@ -51,7 +52,7 @@ Communicator::~Communicator()
 }
 
 /**
- * @brief Signals the accept loop to terminate and closes the listening socket to unblock accept().
+ * Signals the accept loop to terminate and closes the listening socket to unblock accept().
  */
 void Communicator::stop()
 {
@@ -64,7 +65,8 @@ void Communicator::stop()
 }
 
 /**
- * @brief Binds the listening socket to Protocol::SERVER_PORT and accepts clients until stop().
+ * Binds the listening socket to Protocol::SERVER_PORT and accepts clients until stop().
+ *
  * @throws std::runtime_error If bind() or listen() fails.
  */
 void Communicator::bindAndListen()
@@ -99,7 +101,7 @@ void Communicator::bindAndListen()
 }
 
 /**
- * @brief Accepts one incoming TCP client, registers its initial LoginRequestHandler, and spawns a worker thread.
+ * Accepts one incoming TCP client, registers its initial LoginRequestHandler, and spawns a worker thread.
  */
 void Communicator::startHandleRequests()
 {
@@ -126,7 +128,7 @@ void Communicator::startHandleRequests()
 }
 
 /**
- * @brief Processes RSA-2048 -> AES-256-CBC handshake control packets before normal request dispatch.
+ * Processes RSA-2048 -> AES-256-CBC handshake control packets before normal request dispatch.
  *
  * Step 1 (KEY_EXCHANGE_INIT): sends Base64-encoded RSA modulus and exponent to the client.
  * Step 2 (SESSION_KEY): decrypts the client's 32-byte AES key with the server's RSA private key
@@ -203,7 +205,8 @@ bool Communicator::handleCryptoHandshake(
 }
 
 /**
- * @brief Encrypts the JSON payload inside a framed response packet while preserving its opcode.
+ * Encrypts the JSON payload inside a framed response packet while preserving its opcode.
+ *
  * @param plainFrame Unencrypted framed packet ([1B code][4B length][JSON]).
  * @param cipher Active per-client symmetric cipher (returns plainFrame unchanged if nullptr).
  * @return Re-framed packet ([1B code][4B encryptedLength][IV + ciphertext]).
@@ -227,7 +230,8 @@ std::vector<unsigned char> Communicator::encryptResponseFrame(
 }
 
 /**
- * @brief Per-client worker thread loop reading framed packets, decrypting, dispatching, and replying.
+ * Per-client worker thread loop reading framed packets, decrypting, dispatching, and replying.
+ *
  * @param clientSocket Accepted TCP client socket handle.
  */
 void Communicator::handleNewClient(SOCKET clientSocket)
@@ -378,7 +382,8 @@ void Communicator::handleNewClient(SOCKET clientSocket)
 }
 
 /**
- * @brief Cleans up user login state, active game/room membership, handler memory, cipher, and socket.
+ * Cleans up user login state, active game/room membership, handler memory, cipher, and socket.
+ *
  * @param clientSocket Disconnecting client socket handle.
  */
 void Communicator::cleanupClient(SOCKET clientSocket)
@@ -407,11 +412,12 @@ void Communicator::cleanupClient(SOCKET clientSocket)
 }
 
 /**
- * @brief Reads an exact byte count from a TCP socket, looping across partial OS recv() returns.
+ * Reads an exact byte count from a TCP socket, looping across partial OS recv() returns.
+ *
  * @param socket Active client socket handle.
- * @param buffer Destination buffer of at least @p length bytes.
+ * @param buffer Destination buffer of at least `length` bytes.
  * @param length Exact number of bytes to read.
- * @return True if all @p length bytes were received; false on clean EOF or socket error.
+ * @return True if all `length` bytes were received; false on clean EOF or socket error.
  */
 bool Communicator::recvExact(SOCKET socket, char* buffer, size_t length)
 {
@@ -435,7 +441,8 @@ bool Communicator::recvExact(SOCKET socket, char* buffer, size_t length)
 }
 
 /**
- * @brief Sends an entire byte vector over TCP, looping across partial OS send() returns.
+ * Sends an entire byte vector over TCP, looping across partial OS send() returns.
+ *
  * @param socket Active client socket handle.
  * @param data Byte buffer to transmit.
  * @return True if every byte was transmitted; false on socket error.

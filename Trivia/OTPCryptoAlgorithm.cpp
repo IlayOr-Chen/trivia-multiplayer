@@ -2,7 +2,8 @@
 #include "CryptoUtils.h"
 
 /**
- * @brief Initializes an OTP cipher by loading an existing key from SQLite or generating a new CSPRNG pad.
+ * Initializes an OTP cipher by loading an existing key from SQLite or generating a new CSPRNG pad.
+ *
  * @param database Optional non-owning IDataBase pointer used to persist the key in CRYPTO_KEYS.
  * @param keyName Unique key identifier in the CRYPTO_KEYS table.
  * @param initialKeyLength Number of random pad bytes to generate if no key is stored yet.
@@ -34,7 +35,8 @@ OTPCryptoAlgorithm::OTPCryptoAlgorithm(
 }
 
 /**
- * @brief Initializes an OTP cipher using an explicit caller-supplied key buffer.
+ * Initializes an OTP cipher using an explicit caller-supplied key buffer.
+ *
  * @param key Raw key pad bytes.
  */
 OTPCryptoAlgorithm::OTPCryptoAlgorithm(std::vector<uint8_t> key)
@@ -43,9 +45,10 @@ OTPCryptoAlgorithm::OTPCryptoAlgorithm(std::vector<uint8_t> key)
 }
 
 /**
- * @brief Encrypts @p message using bitwise XOR against the random OTP key pad.
+ * Encrypts `message` using bitwise XOR against the random OTP key pad.
+ *
  * @param message Raw plaintext byte string.
- * @return Ciphertext string of identical length to @p message.
+ * @return Ciphertext string of identical length to `message`.
  */
 std::string OTPCryptoAlgorithm::encrypt(const std::string& message)
 {
@@ -55,7 +58,8 @@ std::string OTPCryptoAlgorithm::encrypt(const std::string& message)
 }
 
 /**
- * @brief Decrypts @p cipher back into plaintext using bitwise XOR against the same OTP key pad.
+ * Decrypts `cipher` back into plaintext using bitwise XOR against the same OTP key pad.
+ *
  * @param cipher Ciphertext byte string produced by encrypt().
  * @return Original plaintext byte string.
  */
@@ -68,7 +72,8 @@ std::string OTPCryptoAlgorithm::decrypt(const std::string& cipher)
 }
 
 /**
- * @brief Returns a thread-safe copy of the active OTP key pad.
+ * Returns a thread-safe copy of the active OTP key pad.
+ *
  * @return Vector containing the current OTP key bytes.
  */
 std::vector<uint8_t> OTPCryptoAlgorithm::getKey() const
@@ -78,7 +83,7 @@ std::vector<uint8_t> OTPCryptoAlgorithm::getKey() const
 }
 
 /**
- * @brief Extends m_key with additional CSPRNG bytes if an input exceeds the current pad size.
+ * Extends m_key with additional CSPRNG bytes if an input exceeds the current pad size.
  *
  * Caller must hold m_mutex before invoking this helper. Persists the extended key to SQLite
  * when database backing is configured.
@@ -103,7 +108,7 @@ void OTPCryptoAlgorithm::ensureKeyCapacityLocked(size_t requiredLength)
 }
 
 /**
- * @brief Performs byte-by-byte XOR between @p input and the corresponding prefix of m_key.
+ * Performs byte-by-byte XOR between `input` and the corresponding prefix of m_key.
  *
  * Caller must hold m_mutex and ensure m_key.size() >= input.size() before calling.
  *

@@ -11,7 +11,7 @@
 #include "ICryptoAlgorithm.h"
 
 /**
- * @brief RSA-2048 asymmetric cipher (OAEP-SHA256) backed by Windows CNG (v5.0.1 bonus).
+ * RSA-2048 asymmetric cipher (OAEP-SHA256) backed by Windows CNG (v5.0.1 bonus).
  *
  * Generates a 2048-bit RSA keypair, exports the public key (Modulus + Exponent in Base64)
  * for client-side session-key encryption, and decrypts incoming AES-256 session keys.
@@ -23,7 +23,8 @@ public:
     static constexpr ULONG DEFAULT_RSA_KEY_BITS = 2048;
 
     /**
-     * @brief Generates a fresh RSA keypair of @p keyBits strength (default 2048 bits).
+     * Generates a fresh RSA keypair of `keyBits` strength (default 2048 bits).
+     *
      * @param keyBits RSA modulus size in bits.
      * @throws std::runtime_error If CNG key generation fails.
      */
@@ -39,7 +40,8 @@ public:
     std::string getAlgorithmName() const override { return "RSA-2048-OAEP-SHA256"; }
 
     /**
-     * @brief Exports the RSA public key components as Base64-encoded big-endian integers.
+     * Exports the RSA public key components as Base64-encoded big-endian integers.
+     *
      * @param outModulusBase64 Output Base64 string for RSA modulus (n).
      * @param outExponentBase64 Output Base64 string for RSA public exponent (e).
      */

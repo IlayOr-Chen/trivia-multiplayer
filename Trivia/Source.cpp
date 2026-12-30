@@ -14,7 +14,7 @@
 namespace
 {
     /**
-     * @brief Runs built-in C++ unit self-tests for v1.0.4 Regex validation and v5.0.0/v5.0.1 Cryptography.
+     * Runs built-in C++ unit self-tests for v1.0.4 Regex validation and v5.0.0/v5.0.1 Cryptography.
      *
      * Verifies password/email/address/phone/date regex patterns, OTP encryption with SQLite key
      * persistence, AES-256-CBC semantic security (unique IV per message), and RSA-2048 OAEP-SHA256.
@@ -88,7 +88,7 @@ namespace
 }
 
 /**
- * @brief Application entry point for the Trivia multiplayer server.
+ * Application entry point for the Trivia multiplayer server.
  *
  * Launches built-in self-tests when invoked with "--self-test"; otherwise initializes
  * Winsock2 and runs the singleton Server loop until the operator types "EXIT".

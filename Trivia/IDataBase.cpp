@@ -2,7 +2,8 @@
 #include <iostream>
 
 /**
- * @brief Returns the single process-wide SqliteDatabase instance (thread-safe Meyers Singleton).
+ * Returns the single process-wide SqliteDatabase instance (thread-safe Meyers Singleton).
+ *
  * @return Reference to the unique SqliteDatabase instance.
  */
 SqliteDatabase& SqliteDatabase::getInstance()
@@ -12,7 +13,7 @@ SqliteDatabase& SqliteDatabase::getInstance()
 }
 
 /**
- * @brief Ensures the underlying SQLite connection is closed on process teardown.
+ * Ensures the underlying SQLite connection is closed on process teardown.
  */
 SqliteDatabase::~SqliteDatabase()
 {
@@ -20,7 +21,8 @@ SqliteDatabase::~SqliteDatabase()
 }
 
 /**
- * @brief Opens Trivia.db, creates/migrates all schema tables, and seeds default trivia questions.
+ * Opens Trivia.db, creates/migrates all schema tables, and seeds default trivia questions.
+ *
  * @return True if the database opened and initialized successfully; otherwise false.
  */
 bool SqliteDatabase::open()
@@ -55,7 +57,8 @@ bool SqliteDatabase::open()
 }
 
 /**
- * @brief Closes the active SQLite database connection if open.
+ * Closes the active SQLite database connection if open.
+ *
  * @return True if an open connection was closed; false if already closed.
  */
 bool SqliteDatabase::close()
@@ -73,7 +76,7 @@ bool SqliteDatabase::close()
 }
 
 /**
- * @brief Creates required tables (USERS, QUESTIONS, GAME_STATISTICS, CRYPTO_KEYS) and migrates legacy columns.
+ * Creates required tables (USERS, QUESTIONS, GAME_STATISTICS, CRYPTO_KEYS) and migrates legacy columns.
  *
  * Caller must hold m_mutex before invoking this helper.
  *
@@ -142,7 +145,7 @@ bool SqliteDatabase::initializeSchemaLocked()
 }
 
 /**
- * @brief Populates 20 default trivia questions whenever the QUESTIONS table is empty.
+ * Populates 20 default trivia questions whenever the QUESTIONS table is empty.
  *
  * Caller must hold m_mutex before invoking this helper.
  */
@@ -224,7 +227,8 @@ void SqliteDatabase::seedDefaultQuestionsLocked()
 }
 
 /**
- * @brief Internal helper checking whether @p username exists while m_mutex is already held.
+ * Internal helper checking whether `username` exists while m_mutex is already held.
+ *
  * @param username Username to look up in USERS.
  * @return Protocol::STATUS_OK if found, Protocol::STATUS_FAIL if absent, or Protocol::DB_ERROR.
  */
@@ -255,7 +259,8 @@ int SqliteDatabase::doesUserExistsLocked(const std::string& username)
 }
 
 /**
- * @brief Thread-safe check determining whether a username is registered.
+ * Thread-safe check determining whether a username is registered.
+ *
  * @param username Username to look up.
  * @return Protocol::STATUS_OK if found, Protocol::STATUS_FAIL if absent, or Protocol::DB_ERROR.
  */
@@ -266,7 +271,8 @@ int SqliteDatabase::doesUserExists(const std::string& username)
 }
 
 /**
- * @brief Thread-safe verification checking whether a username/password pair matches a DB record.
+ * Thread-safe verification checking whether a username/password pair matches a DB record.
+ *
  * @param username Registered username.
  * @param password Candidate password.
  * @return Protocol::STATUS_OK on match, Protocol::STATUS_FAIL on mismatch, or Protocol::DB_ERROR.
@@ -301,7 +307,8 @@ int SqliteDatabase::doesPasswordMatch(const std::string& username, const std::st
 }
 
 /**
- * @brief Inserts a new user record into USERS using parameterized SQL bindings.
+ * Inserts a new user record into USERS using parameterized SQL bindings.
+ *
  * @param username Unique username.
  * @param password Validated user password.
  * @param email Validated email address.
@@ -352,7 +359,8 @@ int SqliteDatabase::addNewUser(
 }
 
 /**
- * @brief Selects up to @p num randomized multiple-choice trivia questions from QUESTIONS.
+ * Selects up to `num` randomized multiple-choice trivia questions from QUESTIONS.
+ *
  * @param num Maximum number of questions to fetch.
  * @return List of Question objects with index 0 holding the canonical correct answer.
  */
@@ -401,7 +409,8 @@ std::list<Question> SqliteDatabase::getQuestions(int num)
 }
 
 /**
- * @brief Inserts a custom user-submitted trivia question into QUESTIONS (v4.0.1 bonus).
+ * Inserts a custom user-submitted trivia question into QUESTIONS (v4.0.1 bonus).
+ *
  * @param question Question prompt text.
  * @param correctAnswer Correct answer text.
  * @param ans2 First wrong answer.
@@ -441,7 +450,8 @@ bool SqliteDatabase::addQuestion(
 }
 
 /**
- * @brief Records one completed match's performance metrics for a player into GAME_STATISTICS.
+ * Records one completed match's performance metrics for a player into GAME_STATISTICS.
+ *
  * @param username Player username.
  * @param correctAnswers Correct answers achieved in the match.
  * @param totalAnswers Total questions attempted in the match.
@@ -481,7 +491,8 @@ bool SqliteDatabase::submitGameStatistics(
 }
 
 /**
- * @brief Computes a player's mean answer time across all recorded games.
+ * Computes a player's mean answer time across all recorded games.
+ *
  * @param name Player username.
  * @return Mean answer time in seconds, or 0.0f if no games exist.
  */
@@ -494,7 +505,8 @@ float SqliteDatabase::getPlayerAverageAnswerTime(const std::string& name)
 }
 
 /**
- * @brief Sums all correct answers achieved by a player across all recorded games.
+ * Sums all correct answers achieved by a player across all recorded games.
+ *
  * @param name Player username.
  * @return Cumulative correct answer count.
  */
@@ -507,7 +519,8 @@ int SqliteDatabase::getNumOfCorrectAnswers(const std::string& name)
 }
 
 /**
- * @brief Sums all attempted answers submitted by a player across all recorded games.
+ * Sums all attempted answers submitted by a player across all recorded games.
+ *
  * @param name Player username.
  * @return Cumulative total answer count.
  */
@@ -520,7 +533,8 @@ int SqliteDatabase::getNumOfTotalAnswers(const std::string& name)
 }
 
 /**
- * @brief Counts total completed matches recorded for a player.
+ * Counts total completed matches recorded for a player.
+ *
  * @param name Player username.
  * @return Number of games played.
  */
@@ -533,7 +547,8 @@ int SqliteDatabase::getNumOfPlayerGames(const std::string& name)
 }
 
 /**
- * @brief Sums a player's cumulative score across all recorded matches.
+ * Sums a player's cumulative score across all recorded matches.
+ *
  * @param name Player username.
  * @return Total career score.
  */
@@ -546,7 +561,8 @@ int SqliteDatabase::getPlayerScore(const std::string& name)
 }
 
 /**
- * @brief Aggregates and ranks the top players globally by cumulative score.
+ * Aggregates and ranks the top players globally by cumulative score.
+ *
  * @return Alternating vector of [username, scoreString, ...] limited to Protocol::TOP_HIGH_SCORES_LIMIT.
  */
 std::vector<std::string> SqliteDatabase::getHighScore()
@@ -583,7 +599,8 @@ std::vector<std::string> SqliteDatabase::getHighScore()
 }
 
 /**
- * @brief Upserts a named hex-encoded cryptographic key into CRYPTO_KEYS (v5.0.0 bonus).
+ * Upserts a named hex-encoded cryptographic key into CRYPTO_KEYS (v5.0.0 bonus).
+ *
  * @param keyName Unique key identifier.
  * @param keyHex Hexadecimal representation of the key bytes.
  * @return True if persisted successfully; otherwise false.
@@ -612,7 +629,8 @@ bool SqliteDatabase::saveCryptoKey(const std::string& keyName, const std::string
 }
 
 /**
- * @brief Loads a named hex-encoded cryptographic key from CRYPTO_KEYS.
+ * Loads a named hex-encoded cryptographic key from CRYPTO_KEYS.
+ *
  * @param keyName Unique key identifier.
  * @return Stored hex string, or empty string if the key does not exist.
  */
@@ -645,7 +663,7 @@ std::string SqliteDatabase::loadCryptoKey(const std::string& keyName)
 }
 
 /**
- * @brief Executes a single-parameter SQL query and extracts column 0 as a float.
+ * Executes a single-parameter SQL query and extracts column 0 as a float.
  *
  * Caller must hold m_mutex before invoking this helper.
  *
@@ -676,7 +694,7 @@ float SqliteDatabase::querySingleFloatLocked(const std::string& sql, const std::
 }
 
 /**
- * @brief Executes a single-parameter SQL query and extracts column 0 as an integer.
+ * Executes a single-parameter SQL query and extracts column 0 as an integer.
  *
  * Caller must hold m_mutex before invoking this helper.
  *

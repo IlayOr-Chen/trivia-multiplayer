@@ -4,7 +4,8 @@
 #include "RequestHandlerFactory.h"
 
 /**
- * @brief Constructs the shared lobby handler storing roomId by value to prevent dangling room references.
+ * Constructs the shared lobby handler storing roomId by value to prevent dangling room references.
+ *
  * @param factory Reference to the RequestHandlerFactory.
  * @param user Authenticated player inside the room.
  * @param roomId Numeric room identifier.
@@ -23,7 +24,7 @@ BaseRoomRequestHandler::BaseRoomRequestHandler(
 }
 
 /**
- * @brief Polls live room state and triggers clean state transitions on room closure or match start.
+ * Polls live room state and triggers clean state transitions on room closure or match start.
  *
  * - If the room was deleted by its administrator: returns LeaveRoomResponse + MenuRequestHandler.
  * - If the room became active (match started): returns GetRoomStateResponse (hasGameBegun=true)
@@ -76,7 +77,8 @@ RequestResult BaseRoomRequestHandler::getRoomState(const RequestInfo& /*reqInfo*
 }
 
 /**
- * @brief Helper building an ErrorResponse while keeping the client in its current lobby state.
+ * Helper building an ErrorResponse while keeping the client in its current lobby state.
+ *
  * @param msg Descriptive error message.
  * @return RequestResult containing the serialized ErrorResponse and `this`.
  */

@@ -6,7 +6,8 @@
 #include <thread>
 
 /**
- * @brief Returns the single process-wide Server instance (thread-safe Meyers Singleton).
+ * Returns the single process-wide Server instance (thread-safe Meyers Singleton).
+ *
  * @return Reference to the unique Server instance.
  */
 Server& Server::getInstance()
@@ -16,7 +17,8 @@ Server& Server::getInstance()
 }
 
 /**
- * @brief Constructs the Server, wires the database/factory/communicator, and opens SQLite.
+ * Constructs the Server, wires the database/factory/communicator, and opens SQLite.
+ *
  * @throws std::runtime_error If the database file cannot be opened or initialized.
  */
 Server::Server()
@@ -31,7 +33,7 @@ Server::Server()
 }
 
 /**
- * @brief Stops the TCP communicator and closes the database connection cleanly.
+ * Stops the TCP communicator and closes the database connection cleanly.
  */
 Server::~Server()
 {
@@ -43,7 +45,7 @@ Server::~Server()
 }
 
 /**
- * @brief Launches the background console command watcher and starts the TCP accept loop.
+ * Launches the background console command watcher and starts the TCP accept loop.
  */
 void Server::run()
 {
@@ -55,7 +57,7 @@ void Server::run()
 }
 
 /**
- * @brief Reads operator commands from stdin and initiates graceful shutdown on "EXIT".
+ * Reads operator commands from stdin and initiates graceful shutdown on "EXIT".
  */
 void Server::checkForExit()
 {
