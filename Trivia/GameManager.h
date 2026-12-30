@@ -10,13 +10,14 @@
 #include "RoomManager.h"
 
 /**
- * @brief Thread-safe manager creating, tracking, and retiring active multiplayer Game sessions.
+ * Thread-safe manager creating, tracking, and retiring active multiplayer Game sessions.
  */
 class GameManager
 {
 public:
     /**
-     * @brief Constructs GameManager backed by an abstract database interface.
+     * Constructs GameManager backed by an abstract database interface.
+     *
      * @param database Non-owning pointer to an opened IDataBase instance.
      */
     explicit GameManager(IDataBase* database);
@@ -24,7 +25,8 @@ public:
     ~GameManager() = default;
 
     /**
-     * @brief Creates a new Game instance from a room's player list and question settings.
+     * Creates a new Game instance from a room's player list and question settings.
+     *
      * @param roomId Identifier of the room starting gameplay (also used as the game ID).
      * @param players Snapshot of players in the room.
      * @param questionCount Number of random trivia questions to load from the DB.
@@ -38,20 +40,23 @@ public:
         unsigned int answerTimeout);
 
     /**
-     * @brief Retrieves an existing active Game by its ID.
+     * Retrieves an existing active Game by its ID.
+     *
      * @param gameId Game/room identifier.
      * @return Shared pointer to the Game, or nullptr if not found.
      */
     std::shared_ptr<Game> getGame(unsigned int gameId) const;
 
     /**
-     * @brief Deletes a finished game from memory.
+     * Deletes a finished game from memory.
+     *
      * @param gameId Identifier of the game to remove.
      */
     void deleteGame(unsigned int gameId);
 
     /**
-     * @brief Marks a disconnected user as having left any active games so peers are not blocked.
+     * Marks a disconnected user as having left any active games so peers are not blocked.
+     *
      * @param username Username of the disconnecting player.
      */
     void removePlayerFromAllGames(const std::string& username);

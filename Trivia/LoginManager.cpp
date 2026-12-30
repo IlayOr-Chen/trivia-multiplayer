@@ -5,7 +5,8 @@
 #include <iostream>
 
 /**
- * @brief Constructs LoginManager backed by an abstract database interface.
+ * Constructs LoginManager backed by an abstract database interface.
+ *
  * @param database Non-owning pointer to an opened IDataBase instance.
  */
 LoginManager::LoginManager(IDataBase* database)
@@ -14,7 +15,7 @@ LoginManager::LoginManager(IDataBase* database)
 }
 
 /**
- * @brief Clears all active in-memory user sessions safely on shutdown.
+ * Clears all active in-memory user sessions safely on shutdown.
  */
 LoginManager::~LoginManager()
 {
@@ -23,7 +24,8 @@ LoginManager::~LoginManager()
 }
 
 /**
- * @brief Validates signup fields via regex and registers a new account in the database.
+ * Validates signup fields via regex and registers a new account in the database.
+ *
  * @param username Candidate username.
  * @param password Candidate password.
  * @param email Candidate email address.
@@ -73,7 +75,8 @@ int LoginManager::signup(
 }
 
 /**
- * @brief Verifies credentials against the database and opens a session if not already logged in.
+ * Verifies credentials against the database and opens a session if not already logged in.
+ *
  * @param username Candidate username.
  * @param password Candidate password.
  * @param socket Active client TCP socket handle.
@@ -121,7 +124,8 @@ int LoginManager::login(
 }
 
 /**
- * @brief Removes an authenticated user from the active session list by username.
+ * Removes an authenticated user from the active session list by username.
+ *
  * @param username Username to log out.
  * @return Protocol::STATUS_OK if found and removed; Protocol::STATUS_FAIL otherwise.
  */
@@ -151,7 +155,8 @@ int LoginManager::logout(const std::string& username)
 }
 
 /**
- * @brief Removes whichever authenticated session belongs to a disconnecting client socket.
+ * Removes whichever authenticated session belongs to a disconnecting client socket.
+ *
  * @param socket Disconnected client TCP socket handle.
  * @return Username of the logged-out session, or empty string if the socket was unauthenticated.
  */
@@ -174,7 +179,7 @@ std::string LoginManager::logoutBySocket(SOCKET socket)
 }
 
 /**
- * @brief Internal helper checking whether @p username already holds an active session.
+ * Internal helper checking whether `username` already holds an active session.
  *
  * Caller must hold m_mutex before invoking this helper.
  *

@@ -8,7 +8,7 @@
 #include "IDatabase.h"
 
 /**
- * @brief One-Time Pad (OTP) XOR cipher with database key persistence (v5.0.0 bonus).
+ * One-Time Pad (OTP) XOR cipher with database key persistence (v5.0.0 bonus).
  *
  * Encrypts and decrypts messages by XORing each byte with a cryptographically random
  * key byte of at least the same length. The key is persisted in SQLite (CRYPTO_KEYS)
@@ -21,7 +21,8 @@ public:
     static constexpr const char* DEFAULT_DB_KEY_NAME = "OTP_MASTER_KEY";
 
     /**
-     * @brief Loads an existing OTP key from @p database or generates and stores a new one.
+     * Loads an existing OTP key from `database` or generates and stores a new one.
+     *
      * @param database Non-owning pointer to IDataBase for key persistence (optional; may be nullptr).
      * @param keyName Database key identifier in CRYPTO_KEYS.
      * @param initialKeyLength Initial pad length in bytes if generating a new key.
@@ -32,7 +33,8 @@ public:
         size_t initialKeyLength = DEFAULT_OTP_KEY_BYTES);
 
     /**
-     * @brief Constructs an OTPCryptoAlgorithm initialized with an explicit raw key buffer.
+     * Constructs an OTPCryptoAlgorithm initialized with an explicit raw key buffer.
+     *
      * @param key Explicit pad bytes.
      */
     explicit OTPCryptoAlgorithm(std::vector<uint8_t> key);
@@ -42,20 +44,23 @@ public:
     std::string getAlgorithmName() const override { return "OTP-XOR"; }
 
     /**
-     * @brief Returns the current OTP key bytes (primarily for diagnostics and testing).
+     * Returns the current OTP key bytes (primarily for diagnostics and testing).
+     *
      * @return Copy of the internal key byte vector.
      */
     std::vector<uint8_t> getKey() const;
 
 private:
     /**
-     * @brief Ensures m_key has at least @p requiredLength bytes, extending and persisting if needed.
+     * Ensures m_key has at least `requiredLength` bytes, extending and persisting if needed.
+     *
      * @param requiredLength Minimum pad size required for the current operation.
      */
     void ensureKeyCapacityLocked(size_t requiredLength);
 
     /**
-     * @brief Applies bitwise XOR between @p input and the prefix of m_key.
+     * Applies bitwise XOR between `input` and the prefix of m_key.
+     *
      * @param input Input plaintext or ciphertext bytes.
      * @return Transformed byte string.
      */

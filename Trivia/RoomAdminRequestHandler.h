@@ -3,7 +3,7 @@
 #include "BaseRoomRequestHandler.h"
 
 /**
- * @brief Request handler for a room administrator waiting in a lobby.
+ * Request handler for a room administrator waiting in a lobby.
  *
  * Supports closing the room, starting the game, and polling room state.
  */
@@ -11,7 +11,8 @@ class RoomAdminRequestHandler : public BaseRoomRequestHandler
 {
 public:
     /**
-     * @brief Constructs a RoomAdminRequestHandler.
+     * Constructs a RoomAdminRequestHandler.
+     *
      * @param factory Reference to the handler factory.
      * @param user Room administrator user.
      * @param roomId Identifier of the managed room.
@@ -28,14 +29,16 @@ public:
 
 private:
     /**
-     * @brief Deletes the room and transitions the administrator back to the main menu.
+     * Deletes the room and transitions the administrator back to the main menu.
+     *
      * @param reqInfo Incoming request metadata.
      * @return CloseRoomResponse paired with MenuRequestHandler.
      */
     RequestResult closeRoom(const RequestInfo& reqInfo);
 
     /**
-     * @brief Activates the room and transitions the administrator into gameplay.
+     * Activates the room and transitions the administrator into gameplay.
+     *
      * @param reqInfo Incoming request metadata.
      * @return StartGameResponse paired with the next state handler.
      */

@@ -4,7 +4,8 @@
 #include "RequestHandlerFactory.h"
 
 /**
- * @brief Constructs a RoomMemberRequestHandler for a non-admin player in @p roomId.
+ * Constructs a RoomMemberRequestHandler for a non-admin player in `roomId`.
+ *
  * @param factory Reference to the RequestHandlerFactory.
  * @param user Participating player session.
  * @param roomId Joined room identifier.
@@ -20,7 +21,8 @@ RoomMemberRequestHandler::RoomMemberRequestHandler(
 }
 
 /**
- * @brief Checks whether the incoming request is LEAVE_ROOM or GET_ROOM_STATE.
+ * Checks whether the incoming request is LEAVE_ROOM or GET_ROOM_STATE.
+ *
  * @param req Incoming parsed request envelope.
  * @return True if permitted for a room member; otherwise false.
  */
@@ -30,7 +32,8 @@ bool RoomMemberRequestHandler::isRequestRelevant(const RequestInfo& req)
 }
 
 /**
- * @brief Dispatches member lobby requests to leaveRoom or inherited getRoomState.
+ * Dispatches member lobby requests to leaveRoom or inherited getRoomState.
+ *
  * @param req Incoming request envelope.
  * @param socket Active client TCP socket handle.
  * @return RequestResult containing the serialized response and next state handler.
@@ -49,7 +52,8 @@ RequestResult RoomMemberRequestHandler::handleRequest(const RequestInfo& req, SO
 }
 
 /**
- * @brief Removes the member from the room and transitions back to MenuRequestHandler.
+ * Removes the member from the room and transitions back to MenuRequestHandler.
+ *
  * @param reqInfo Incoming LEAVE_ROOM request envelope.
  * @return LeaveRoomResponse paired with MenuRequestHandler.
  */

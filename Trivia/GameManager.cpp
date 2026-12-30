@@ -1,7 +1,8 @@
 #include "GameManager.h"
 
 /**
- * @brief Constructs GameManager backed by an abstract database interface.
+ * Constructs GameManager backed by an abstract database interface.
+ *
  * @param database Non-owning pointer to an opened IDataBase instance.
  */
 GameManager::GameManager(IDataBase* database)
@@ -10,7 +11,8 @@ GameManager::GameManager(IDataBase* database)
 }
 
 /**
- * @brief Loads random questions from SQLite and registers a new Game instance keyed by roomId.
+ * Loads random questions from SQLite and registers a new Game instance keyed by roomId.
+ *
  * @param roomId Originating room ID (reused as the game ID for fast lookup by room members).
  * @param players Snapshot of participating players.
  * @param questionCount Number of trivia questions to fetch.
@@ -34,7 +36,8 @@ std::shared_ptr<Game> GameManager::createGame(
 }
 
 /**
- * @brief Retrieves a shared pointer to an active Game session by ID.
+ * Retrieves a shared pointer to an active Game session by ID.
+ *
  * @param gameId Game/room identifier.
  * @return Shared pointer to the Game, or nullptr if not found.
  */
@@ -46,7 +49,8 @@ std::shared_ptr<Game> GameManager::getGame(unsigned int gameId) const
 }
 
 /**
- * @brief Removes a concluded game from the active game map.
+ * Removes a concluded game from the active game map.
+ *
  * @param gameId Identifier of the game to erase.
  */
 void GameManager::deleteGame(unsigned int gameId)
@@ -56,7 +60,8 @@ void GameManager::deleteGame(unsigned int gameId)
 }
 
 /**
- * @brief Marks a disconnected user as having left every active game so peers can finish cleanly.
+ * Marks a disconnected user as having left every active game so peers can finish cleanly.
+ *
  * @param username Username of the disconnecting player.
  */
 void GameManager::removePlayerFromAllGames(const std::string& username)

@@ -12,7 +12,7 @@
 #include "ICryptoAlgorithm.h"
 
 /**
- * @brief AES-256-CBC symmetric cipher backed by Windows Cryptography API: Next Generation (CNG).
+ * AES-256-CBC symmetric cipher backed by Windows Cryptography API: Next Generation (CNG).
  *
  * Wire format of encrypt(): [16-byte random IV][PKCS#7-padded AES-256-CBC ciphertext].
  * Interoperates directly with .NET System.Security.Cryptography.Aes (CBC + PKCS7).
@@ -24,14 +24,15 @@ public:
     static constexpr size_t AES_BLOCK_SIZE_BYTES = 16; // 128-bit block / IV
 
     /**
-     * @brief Constructs an AES-256-CBC cipher with a fresh randomly generated 256-bit key.
+     * Constructs an AES-256-CBC cipher with a fresh randomly generated 256-bit key.
      */
     AESCryptoAlgorithm();
 
     /**
-     * @brief Constructs an AES-256-CBC cipher initialized with an explicit 32-byte key.
+     * Constructs an AES-256-CBC cipher initialized with an explicit 32-byte key.
+     *
      * @param key Raw 32-byte AES-256 key.
-     * @throws std::invalid_argument If @p key.size() != 32.
+     * @throws std::invalid_argument If `key.size()` != 32.
      */
     explicit AESCryptoAlgorithm(const std::vector<uint8_t>& key);
 

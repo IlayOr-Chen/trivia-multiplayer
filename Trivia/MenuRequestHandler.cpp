@@ -5,7 +5,8 @@
 #include "RequestHandlerFactory.h"
 
 /**
- * @brief Constructs a MenuRequestHandler bound to an authenticated user session.
+ * Constructs a MenuRequestHandler bound to an authenticated user session.
+ *
  * @param factory Reference to the RequestHandlerFactory.
  * @param user Authenticated user currently navigating the main menu.
  */
@@ -15,7 +16,8 @@ MenuRequestHandler::MenuRequestHandler(RequestHandlerFactory& factory, LoggedUse
 }
 
 /**
- * @brief Checks whether the incoming request opcode is permitted from the main menu state.
+ * Checks whether the incoming request opcode is permitted from the main menu state.
+ *
  * @param req Incoming parsed request envelope.
  * @return True if req.id is a supported menu/lobby/stats/bonus request; otherwise false.
  */
@@ -33,7 +35,8 @@ bool MenuRequestHandler::isRequestRelevant(const RequestInfo& req)
 }
 
 /**
- * @brief Routes a validated menu request to its corresponding action method.
+ * Routes a validated menu request to its corresponding action method.
+ *
  * @param req Incoming request envelope.
  * @param socket Active client TCP socket handle (unused here as m_user already holds it).
  * @return RequestResult containing the serialized response and next state handler.
@@ -66,7 +69,8 @@ RequestResult MenuRequestHandler::handleRequest(const RequestInfo& req, SOCKET /
 }
 
 /**
- * @brief Logs out the current user and transitions the client back to LoginRequestHandler.
+ * Logs out the current user and transitions the client back to LoginRequestHandler.
+ *
  * @param reqInfo Incoming LOGOUT request envelope.
  * @return LogoutResponse + LoginRequestHandler on success, or ErrorResponse on failure.
  */
@@ -88,7 +92,8 @@ RequestResult MenuRequestHandler::logout(const RequestInfo& /*reqInfo*/)
 }
 
 /**
- * @brief Retrieves all open public rooms and keeps the client in MenuRequestHandler.
+ * Retrieves all open public rooms and keeps the client in MenuRequestHandler.
+ *
  * @param reqInfo Incoming GET_ROOMS request envelope.
  * @return GetRoomsResponse containing metadata for all joinable public rooms.
  */
@@ -105,7 +110,8 @@ RequestResult MenuRequestHandler::getRooms(const RequestInfo& /*reqInfo*/)
 }
 
 /**
- * @brief Fetches the list of player usernames inside a requested room ID.
+ * Fetches the list of player usernames inside a requested room ID.
+ *
  * @param reqInfo Incoming GET_PLAYERS_IN_ROOM request containing roomId.
  * @return GetPlayersInRoomResponse or ErrorResponse if the room no longer exists.
  */
@@ -131,7 +137,8 @@ RequestResult MenuRequestHandler::getPlayersInRoom(const RequestInfo& reqInfo)
 }
 
 /**
- * @brief Fetches career gameplay statistics for the currently authenticated user.
+ * Fetches career gameplay statistics for the currently authenticated user.
+ *
  * @param reqInfo Incoming GET_PERSONAL_STATS request envelope.
  * @return GetPersonalStatsResponse containing formatted statistics strings.
  */
@@ -148,7 +155,8 @@ RequestResult MenuRequestHandler::getPersonalStats(const RequestInfo& /*reqInfo*
 }
 
 /**
- * @brief Fetches the global top-5 leaderboard from StatisticsManager.
+ * Fetches the global top-5 leaderboard from StatisticsManager.
+ *
  * @param reqInfo Incoming GET_HIGH_SCORE request envelope.
  * @return GetHighScoreResponse containing alternating [username, score] entries.
  */
@@ -165,7 +173,8 @@ RequestResult MenuRequestHandler::getHighScore(const RequestInfo& /*reqInfo*/)
 }
 
 /**
- * @brief Joins an existing room and transitions the client to RoomMemberRequestHandler.
+ * Joins an existing room and transitions the client to RoomMemberRequestHandler.
+ *
  * @param reqInfo Incoming JOIN_ROOM request containing target roomId.
  * @return JoinRoomResponse + RoomMemberRequestHandler on success, or ErrorResponse if full/closed.
  */
@@ -189,7 +198,8 @@ RequestResult MenuRequestHandler::joinRoom(const RequestInfo& reqInfo)
 }
 
 /**
- * @brief Creates a new public trivia room and transitions the creator to RoomAdminRequestHandler.
+ * Creates a new public trivia room and transitions the creator to RoomAdminRequestHandler.
+ *
  * @param reqInfo Incoming CREATE_ROOM request containing room settings.
  * @return CreateRoomResponse + RoomAdminRequestHandler on success, or ErrorResponse on invalid bounds.
  */
@@ -220,7 +230,8 @@ RequestResult MenuRequestHandler::createRoom(const RequestInfo& reqInfo)
 }
 
 /**
- * @brief Validates and inserts a user-contributed question into the SQLite database (v4.0.1 bonus).
+ * Validates and inserts a user-contributed question into the SQLite database (v4.0.1 bonus).
+ *
  * @param reqInfo Incoming ADD_QUESTION request containing prompt, correct answer, and 3 wrong answers.
  * @return AddQuestionResponse on success, or ErrorResponse if fields are empty or DB write fails.
  */
@@ -256,7 +267,8 @@ RequestResult MenuRequestHandler::addQuestion(const RequestInfo& reqInfo)
 }
 
 /**
- * @brief Enters 1v1 Head-to-Head matchmaking and assigns RoomAdmin or RoomMember role (v4.0.1 bonus).
+ * Enters 1v1 Head-to-Head matchmaking and assigns RoomAdmin or RoomMember role (v4.0.1 bonus).
+ *
  * @param reqInfo Incoming JOIN_HEAD_TO_HEAD request envelope.
  * @return JoinHeadToHeadResponse paired with RoomAdmin (first player) or RoomMember (matched second player).
  */
@@ -285,7 +297,8 @@ RequestResult MenuRequestHandler::joinHeadToHead(const RequestInfo& /*reqInfo*/)
 }
 
 /**
- * @brief Helper building an ErrorResponse while preserving MenuRequestHandler as the active state.
+ * Helper building an ErrorResponse while preserving MenuRequestHandler as the active state.
+ *
  * @param msg Descriptive error message for the client.
  * @return RequestResult containing the serialized error and `this`.
  */

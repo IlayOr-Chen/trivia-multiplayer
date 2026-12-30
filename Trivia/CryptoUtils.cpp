@@ -17,10 +17,11 @@ namespace CryptoUtils
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
         /**
-         * @brief Converts a single ASCII hexadecimal character into its 4-bit integer value (0..15).
+         * Converts a single ASCII hexadecimal character into its 4-bit integer value (0..15).
+         *
          * @param c Character in ['0'-'9', 'a'-'f', 'A'-'F'].
          * @return Integer nibble value in [0, 15].
-         * @throws std::invalid_argument If @p c is not a valid hexadecimal digit.
+         * @throws std::invalid_argument If `c` is not a valid hexadecimal digit.
          */
         int hexCharToNibble(char c)
         {
@@ -32,9 +33,10 @@ namespace CryptoUtils
     }
 
     /**
-     * @brief Generates cryptographically strong random bytes via Windows CNG (BCryptGenRandom).
+     * Generates cryptographically strong random bytes via Windows CNG (BCryptGenRandom).
+     *
      * @param length Exact number of random bytes to generate.
-     * @return Vector of @p length OS-generated random bytes.
+     * @return Vector of `length` OS-generated random bytes.
      * @throws std::runtime_error If the OS CSPRNG call fails.
      */
     std::vector<uint8_t> generateRandomBytes(size_t length)
@@ -59,7 +61,8 @@ namespace CryptoUtils
     }
 
     /**
-     * @brief Encodes raw bytes into a lowercase hexadecimal string (2 hex chars per byte).
+     * Encodes raw bytes into a lowercase hexadecimal string (2 hex chars per byte).
+     *
      * @param data Pointer to the input byte buffer.
      * @param length Number of bytes to encode.
      * @return Lowercase hexadecimal string.
@@ -78,7 +81,8 @@ namespace CryptoUtils
     }
 
     /**
-     * @brief Decodes an even-length hexadecimal string back into raw bytes.
+     * Decodes an even-length hexadecimal string back into raw bytes.
+     *
      * @param hex Hexadecimal string.
      * @return Decoded byte vector.
      * @throws std::invalid_argument If length is odd or contains non-hex characters.
@@ -102,7 +106,8 @@ namespace CryptoUtils
     }
 
     /**
-     * @brief Encodes arbitrary binary data into standard RFC 4648 Base64 text.
+     * Encodes arbitrary binary data into standard RFC 4648 Base64 text.
+     *
      * @param data Pointer to raw input bytes.
      * @param length Number of bytes to encode.
      * @return Base64-encoded ASCII string with '=' padding when needed.
@@ -153,7 +158,8 @@ namespace CryptoUtils
     }
 
     /**
-     * @brief Decodes a standard RFC 4648 Base64 string back into raw bytes.
+     * Decodes a standard RFC 4648 Base64 string back into raw bytes.
+     *
      * @param encoded Base64-encoded ASCII string (whitespace ignored, '=' terminates decoding).
      * @return Decoded raw byte vector.
      * @throws std::invalid_argument If an unrecognized non-Base64 character is encountered.

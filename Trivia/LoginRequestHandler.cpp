@@ -5,7 +5,8 @@
 #include "RequestHandlerFactory.h"
 
 /**
- * @brief Constructs a LoginRequestHandler bound to the shared handler factory.
+ * Constructs a LoginRequestHandler bound to the shared handler factory.
+ *
  * @param factory Reference to the RequestHandlerFactory.
  */
 LoginRequestHandler::LoginRequestHandler(RequestHandlerFactory& factory)
@@ -14,7 +15,8 @@ LoginRequestHandler::LoginRequestHandler(RequestHandlerFactory& factory)
 }
 
 /**
- * @brief Checks whether the incoming request is LOGIN or SIGNUP.
+ * Checks whether the incoming request is LOGIN or SIGNUP.
+ *
  * @param req Incoming parsed request envelope.
  * @return True if req.id is LOGIN or SIGNUP; otherwise false.
  */
@@ -24,7 +26,8 @@ bool LoginRequestHandler::isRequestRelevant(const RequestInfo& req)
 }
 
 /**
- * @brief Dispatches LOGIN or SIGNUP requests to their dedicated handler methods.
+ * Dispatches LOGIN or SIGNUP requests to their dedicated handler methods.
+ *
  * @param reqInfo Incoming request envelope.
  * @param socket Active client TCP socket handle.
  * @return RequestResult containing the serialized response and next state handler.
@@ -50,7 +53,8 @@ RequestResult LoginRequestHandler::handleRequest(const RequestInfo& reqInfo, SOC
 }
 
 /**
- * @brief Deserializes a SIGNUP payload, validates/registers the user, and stays in Login state.
+ * Deserializes a SIGNUP payload, validates/registers the user, and stays in Login state.
+ *
  * @param reqInfo Incoming SIGNUP request envelope.
  * @return SignupResponse on success or ErrorResponse with validation reason on failure.
  */
@@ -87,7 +91,8 @@ RequestResult LoginRequestHandler::signup(const RequestInfo& reqInfo)
 }
 
 /**
- * @brief Deserializes a LOGIN payload, authenticates the user, and transitions to MenuRequestHandler.
+ * Deserializes a LOGIN payload, authenticates the user, and transitions to MenuRequestHandler.
+ *
  * @param reqInfo Incoming LOGIN request envelope.
  * @param socket Active client TCP socket handle associated with the new session.
  * @return LoginResponse + MenuRequestHandler on success, or ErrorResponse + this on failure.

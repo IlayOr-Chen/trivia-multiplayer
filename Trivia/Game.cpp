@@ -5,7 +5,8 @@
 #include <random>
 
 /**
- * @brief Initializes a multiplayer Game session with shared questions and per-player tracking state.
+ * Initializes a multiplayer Game session with shared questions and per-player tracking state.
+ *
  * @param gameId Unique game identifier (matches the originating room ID).
  * @param questions Ordered vector of trivia questions shared across all participants.
  * @param players List of players entering the match.
@@ -29,7 +30,7 @@ Game::Game(
 }
 
 /**
- * @brief Issues the player's next trivia question with randomly shuffled answer choices (IDs 1..4).
+ * Issues the player's next trivia question with randomly shuffled answer choices (IDs 1..4).
  *
  * Records the steady_clock start timestamp on first issue so server-side latency measurement
  * cannot be forged by the client.
@@ -94,7 +95,8 @@ bool Game::getQuestionForUser(
 }
 
 /**
- * @brief Evaluates a submitted answer, updates running accuracy and average answer time, and advances.
+ * Evaluates a submitted answer, updates running accuracy and average answer time, and advances.
+ *
  * @param user Submitting player.
  * @param answerId Selected answer ID (1..4), or Protocol::TIMEOUT_ANSWER_ID (0) if timed out.
  * @param outCorrectAnswerId Output parameter set to the correct answer ID for UI feedback.
@@ -162,7 +164,8 @@ bool Game::submitAnswer(
 }
 
 /**
- * @brief Marks a player as departed while keeping their partial score visible in final results.
+ * Marks a player as departed while keeping their partial score visible in final results.
+ *
  * @param user Departing or disconnecting player.
  * @param db Database interface used to persist partial match stats immediately.
  */
@@ -181,7 +184,8 @@ void Game::removePlayer(const LoggedUser& user, IDataBase* db)
 }
 
 /**
- * @brief Checks whether every participant has finished all questions or left the match.
+ * Checks whether every participant has finished all questions or left the match.
+ *
  * @return True if all players are done; false if any player is still answering.
  */
 bool Game::areAllPlayersFinished() const
@@ -198,7 +202,8 @@ bool Game::areAllPlayersFinished() const
 }
 
 /**
- * @brief Persists any unpersisted player statistics to SQLite and returns the ranked leaderboard.
+ * Persists any unpersisted player statistics to SQLite and returns the ranked leaderboard.
+ *
  * @param db Database interface used to store completed game stats.
  * @return Vector of PlayerResults sorted descending by score (tie-break: lower average answer time).
  */
@@ -237,7 +242,8 @@ std::vector<PlayerResults> Game::getGameResults(IDataBase* db)
 }
 
 /**
- * @brief Checks whether at least one participant has not explicitly left the game.
+ * Checks whether at least one participant has not explicitly left the game.
+ *
  * @return True if active participants remain; false if all players have departed.
  */
 bool Game::hasActivePlayers() const
@@ -254,7 +260,7 @@ bool Game::hasActivePlayers() const
 }
 
 /**
- * @brief Computes a player's numeric match score rewarding accuracy and fast answers.
+ * Computes a player's numeric match score rewarding accuracy and fast answers.
  *
  * Formula: max(1, correctAnswers * 100 - round(avgAnswerTime * 5)), or 0 when correctAnswers == 0.
  *
@@ -277,7 +283,7 @@ int Game::calculateScore(unsigned int correctAnswers, float avgAnswerTime)
 }
 
 /**
- * @brief Persists a single player's match stats to SQLite exactly once (idempotent under polling).
+ * Persists a single player's match stats to SQLite exactly once (idempotent under polling).
  *
  * Caller must hold m_mutex before invoking this helper.
  *

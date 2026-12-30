@@ -4,7 +4,7 @@
 #include <cstdint>
 
 /**
- * @brief Centralized protocol, server, gameplay, and database constants.
+ * Centralized protocol, server, gameplay, and database constants.
  *
  * Eliminates magic numbers across the server codebase and guarantees consistent
  * framing and validation boundaries across all modules.

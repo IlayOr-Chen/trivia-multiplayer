@@ -6,7 +6,7 @@
 #include "ProtocolConstants.h"
 
 /**
- * @brief Represents a multiple-choice trivia question and its candidate answers.
+ * Represents a multiple-choice trivia question and its candidate answers.
  *
  * By convention, index 0 (Protocol::CORRECT_ANSWER_INDEX) in m_possibleAnswers
  * holds the canonical correct answer before answers are shuffled for clients.
@@ -15,12 +15,13 @@ class Question
 {
 public:
     /**
-     * @brief Default constructor producing an empty question placeholder.
+     * Default constructor producing an empty question placeholder.
      */
     Question() = default;
 
     /**
-     * @brief Constructs a trivia question with its prompt and answer list.
+     * Constructs a trivia question with its prompt and answer list.
+     *
      * @param question The question prompt text.
      * @param possibleAnswers Vector of 4 answers with the correct answer at index 0.
      */
@@ -30,7 +31,8 @@ public:
     }
 
     /**
-     * @brief Returns the question prompt text.
+     * Returns the question prompt text.
+     *
      * @return The question string.
      */
     const std::string& getQuestion() const
@@ -39,7 +41,8 @@ public:
     }
 
     /**
-     * @brief Returns all candidate answers for this question.
+     * Returns all candidate answers for this question.
+     *
      * @return Vector of possible answer strings.
      */
     const std::vector<std::string>& getPossibleAnswers() const
@@ -48,7 +51,8 @@ public:
     }
 
     /**
-     * @brief Returns the canonical correct answer text.
+     * Returns the canonical correct answer text.
+     *
      * @return The correct answer string at Protocol::CORRECT_ANSWER_INDEX.
      * @throws std::out_of_range If no answers are stored.
      */

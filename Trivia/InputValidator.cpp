@@ -12,7 +12,8 @@ namespace
 }
 
 /**
- * @brief Validates that a username consists of 2 to 32 alphanumeric or underscore characters.
+ * Validates that a username consists of 2 to 32 alphanumeric or underscore characters.
+ *
  * @param username Candidate username string.
  * @return True if valid; otherwise false.
  */
@@ -23,7 +24,7 @@ bool InputValidator::isValidUsername(const std::string& username)
 }
 
 /**
- * @brief Validates password complexity using positive lookahead regex assertions.
+ * Validates password complexity using positive lookahead regex assertions.
  *
  * Enforces a minimum of 8 characters containing at least one uppercase letter,
  * one lowercase letter, one digit, and one symbol from !@#$%^&*.
@@ -38,7 +39,8 @@ bool InputValidator::isValidPassword(const std::string& password)
 }
 
 /**
- * @brief Validates email syntax (alphanumeric local-part, '@', and dot-separated domain labels).
+ * Validates email syntax (alphanumeric local-part, '@', and dot-separated domain labels).
+ *
  * @param email Candidate email address string.
  * @return True if valid; otherwise false.
  */
@@ -49,7 +51,8 @@ bool InputValidator::isValidEmail(const std::string& email)
 }
 
 /**
- * @brief Validates a residential address formatted as "Street, AptNumber, City".
+ * Validates a residential address formatted as "Street, AptNumber, City".
+ *
  * @param address Candidate address string.
  * @return True if Street and City are alphabetic and AptNumber is numeric; otherwise false.
  */
@@ -60,7 +63,8 @@ bool InputValidator::isValidAddress(const std::string& address)
 }
 
 /**
- * @brief Validates an Israeli landline (0X-XXXXXXX) or mobile (05X-XXXXXXX) phone number.
+ * Validates an Israeli landline (0X-XXXXXXX) or mobile (05X-XXXXXXX) phone number.
+ *
  * @param phone Candidate phone number string.
  * @return True if valid; otherwise false.
  */
@@ -71,7 +75,8 @@ bool InputValidator::isValidPhone(const std::string& phone)
 }
 
 /**
- * @brief Validates a birth date string in DD/MM/YYYY or DD.MM.YYYY format with calendar checks.
+ * Validates a birth date string in DD/MM/YYYY or DD.MM.YYYY format with calendar checks.
+ *
  * @param birthDate Candidate birth date string.
  * @return True if syntax, month bounds, and leap-year day count are valid; otherwise false.
  */
@@ -109,7 +114,8 @@ bool InputValidator::isValidBirthDate(const std::string& birthDate)
 }
 
 /**
- * @brief Runs all signup field validators and returns the first failing validation reason.
+ * Runs all signup field validators and returns the first failing validation reason.
+ *
  * @param username Candidate username.
  * @param password Candidate password.
  * @param email Candidate email address.

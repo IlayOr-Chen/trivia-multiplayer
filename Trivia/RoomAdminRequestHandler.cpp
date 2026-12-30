@@ -4,7 +4,8 @@
 #include "RequestHandlerFactory.h"
 
 /**
- * @brief Constructs a RoomAdminRequestHandler for the creator/host of @p roomId.
+ * Constructs a RoomAdminRequestHandler for the creator/host of `roomId`.
+ *
  * @param factory Reference to the RequestHandlerFactory.
  * @param user Room administrator session.
  * @param roomId Managed room identifier.
@@ -20,7 +21,8 @@ RoomAdminRequestHandler::RoomAdminRequestHandler(
 }
 
 /**
- * @brief Checks whether the incoming request is CLOSE_ROOM, START_GAME, or GET_ROOM_STATE.
+ * Checks whether the incoming request is CLOSE_ROOM, START_GAME, or GET_ROOM_STATE.
+ *
  * @param req Incoming parsed request envelope.
  * @return True if permitted for a room administrator; otherwise false.
  */
@@ -32,7 +34,8 @@ bool RoomAdminRequestHandler::isRequestRelevant(const RequestInfo& req)
 }
 
 /**
- * @brief Dispatches administrator lobby commands to closeRoom, startGame, or inherited getRoomState.
+ * Dispatches administrator lobby commands to closeRoom, startGame, or inherited getRoomState.
+ *
  * @param req Incoming request envelope.
  * @param socket Active client TCP socket handle.
  * @return RequestResult containing the serialized response and next state handler.
@@ -53,7 +56,7 @@ RequestResult RoomAdminRequestHandler::handleRequest(const RequestInfo& req, SOC
 }
 
 /**
- * @brief Deletes the room from RoomManager and returns the administrator to MenuRequestHandler.
+ * Deletes the room from RoomManager and returns the administrator to MenuRequestHandler.
  *
  * Connected members detect room deletion on their next GET_ROOM_STATE poll and exit cleanly.
  *
@@ -78,7 +81,8 @@ RequestResult RoomAdminRequestHandler::closeRoom(const RequestInfo& /*reqInfo*/)
 }
 
 /**
- * @brief Creates a Game session for all current room players, activates the room, and enters gameplay.
+ * Creates a Game session for all current room players, activates the room, and enters gameplay.
+ *
  * @param reqInfo Incoming START_GAME request envelope.
  * @return StartGameResponse + GameRequestHandler on success, or ErrorResponse if room missing.
  */

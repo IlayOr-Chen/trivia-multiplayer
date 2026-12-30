@@ -3,7 +3,7 @@
 #include <string>
 
 /**
- * @brief Validates user registration fields using regular expressions (v1.0.4 bonus).
+ * Validates user registration fields using regular expressions (v1.0.4 bonus).
  *
  * Enforces formatting rules for usernames, passwords, email addresses,
  * residential addresses, Israeli phone numbers, and birth dates.
@@ -12,14 +12,15 @@ class InputValidator
 {
 public:
     /**
-     * @brief Checks whether a username is valid (2-32 alphanumeric or underscore characters).
+     * Checks whether a username is valid (2-32 alphanumeric or underscore characters).
+     *
      * @param username Candidate username string.
      * @return True if the username matches the required pattern; otherwise false.
      */
     static bool isValidUsername(const std::string& username);
 
     /**
-     * @brief Checks whether a password meets complexity requirements.
+     * Checks whether a password meets complexity requirements.
      *
      * Requires at least 8 characters including uppercase, lowercase, a digit,
      * and one special character from: ! @ # $ % ^ & *
@@ -30,14 +31,15 @@ public:
     static bool isValidPassword(const std::string& password);
 
     /**
-     * @brief Checks whether an email address matches standard local@domain.tld syntax.
+     * Checks whether an email address matches standard local@domain.tld syntax.
+     *
      * @param email Candidate email string.
      * @return True if valid; otherwise false.
      */
     static bool isValidEmail(const std::string& email);
 
     /**
-     * @brief Checks whether a residential address follows the "(Street, Apt, City)" pattern.
+     * Checks whether a residential address follows the "(Street, Apt, City)" pattern.
      *
      * Street and City must contain letters/spaces only; Apt must be digits only.
      *
@@ -47,7 +49,7 @@ public:
     static bool isValidAddress(const std::string& address);
 
     /**
-     * @brief Checks whether a phone number follows prefix-number format.
+     * Checks whether a phone number follows prefix-number format.
      *
      * Prefix starts with 0 and is either 2 digits (city landline, e.g. 02/03/04/08/09)
      * or 3 digits (mobile, e.g. 050/052/054), followed by '-' and 7 digits.
@@ -58,14 +60,15 @@ public:
     static bool isValidPhone(const std::string& phone);
 
     /**
-     * @brief Checks whether a birth date matches DD/MM/YYYY or DD.MM.YYYY with valid ranges.
+     * Checks whether a birth date matches DD/MM/YYYY or DD.MM.YYYY with valid ranges.
+     *
      * @param birthDate Candidate birth date string.
      * @return True if valid; otherwise false.
      */
     static bool isValidBirthDate(const std::string& birthDate);
 
     /**
-     * @brief Validates all signup fields and returns an actionable error message if any fail.
+     * Validates all signup fields and returns an actionable error message if any fail.
      *
      * Optional extended fields (address, phone, birthDate) are validated when provided.
      *

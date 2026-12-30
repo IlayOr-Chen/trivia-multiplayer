@@ -6,7 +6,8 @@
 #pragma comment(lib, "bcrypt.lib")
 
 /**
- * @brief Generates and finalizes an RSA public/private keypair using Windows CNG.
+ * Generates and finalizes an RSA public/private keypair using Windows CNG.
+ *
  * @param keyBits RSA modulus size in bits (default 2048).
  * @throws std::runtime_error If provider opening or keypair generation fails.
  */
@@ -36,7 +37,7 @@ RSACryptoAlgorithm::RSACryptoAlgorithm(ULONG keyBits)
 }
 
 /**
- * @brief Releases Windows CNG RSA key and algorithm provider handles safely.
+ * Releases Windows CNG RSA key and algorithm provider handles safely.
  */
 RSACryptoAlgorithm::~RSACryptoAlgorithm()
 {
@@ -53,7 +54,8 @@ RSACryptoAlgorithm::~RSACryptoAlgorithm()
 }
 
 /**
- * @brief Encrypts a short message (e.g., a 32-byte AES key) using RSA-OAEP-SHA256.
+ * Encrypts a short message (e.g., a 32-byte AES key) using RSA-OAEP-SHA256.
+ *
  * @param message Raw plaintext bytes (must fit within RSA-2048 OAEP-SHA256 max of 190 bytes).
  * @return Fixed-size 256-byte RSA ciphertext block.
  * @throws std::runtime_error If RSA encryption fails.
@@ -110,7 +112,8 @@ std::string RSACryptoAlgorithm::encrypt(const std::string& message)
 }
 
 /**
- * @brief Decrypts an RSA-OAEP-SHA256 ciphertext block using the server's private key.
+ * Decrypts an RSA-OAEP-SHA256 ciphertext block using the server's private key.
+ *
  * @param cipher 256-byte ciphertext block encrypted with this keypair's public key.
  * @return Recovered plaintext byte string (e.g., the client's 32-byte AES-256 session key).
  * @throws std::runtime_error If decryption or OAEP integrity verification fails.
@@ -166,7 +169,7 @@ std::string RSACryptoAlgorithm::decrypt(const std::string& cipher)
 }
 
 /**
- * @brief Exports the RSA public key (Modulus n and Exponent e) as Base64-encoded big-endian integers.
+ * Exports the RSA public key (Modulus n and Exponent e) as Base64-encoded big-endian integers.
  *
  * The exported values map directly to .NET RSAParameters.Modulus and RSAParameters.Exponent.
  *

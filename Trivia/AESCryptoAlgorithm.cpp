@@ -6,7 +6,7 @@
 #pragma comment(lib, "bcrypt.lib")
 
 /**
- * @brief Constructs an AES-256-CBC cipher initialized with a fresh random 256-bit key.
+ * Constructs an AES-256-CBC cipher initialized with a fresh random 256-bit key.
  */
 AESCryptoAlgorithm::AESCryptoAlgorithm()
 {
@@ -14,7 +14,8 @@ AESCryptoAlgorithm::AESCryptoAlgorithm()
 }
 
 /**
- * @brief Constructs an AES-256-CBC cipher initialized with an explicit 32-byte key.
+ * Constructs an AES-256-CBC cipher initialized with an explicit 32-byte key.
+ *
  * @param key Raw 32-byte (256-bit) AES symmetric key.
  * @throws std::invalid_argument If key.size() != 32.
  */
@@ -24,7 +25,7 @@ AESCryptoAlgorithm::AESCryptoAlgorithm(const std::vector<uint8_t>& key)
 }
 
 /**
- * @brief Releases Windows CNG symmetric key and algorithm provider handles safely.
+ * Releases Windows CNG symmetric key and algorithm provider handles safely.
  */
 AESCryptoAlgorithm::~AESCryptoAlgorithm()
 {
@@ -41,7 +42,8 @@ AESCryptoAlgorithm::~AESCryptoAlgorithm()
 }
 
 /**
- * @brief Opens the Windows CNG AES provider, configures CBC mode, and imports @p key.
+ * Opens the Windows CNG AES provider, configures CBC mode, and imports `key`.
+ *
  * @param key 32-byte symmetric AES-256 key.
  * @throws std::invalid_argument If key length is invalid.
  * @throws std::runtime_error If any CNG initialization call fails.
@@ -99,7 +101,8 @@ void AESCryptoAlgorithm::initializeKey(const std::vector<uint8_t>& key)
 }
 
 /**
- * @brief Encrypts @p message with AES-256-CBC, PKCS#7 padding, and a fresh random 16-byte IV.
+ * Encrypts `message` with AES-256-CBC, PKCS#7 padding, and a fresh random 16-byte IV.
+ *
  * @param message Raw plaintext byte string.
  * @return Wire-formatted ciphertext: [16-byte random IV][PKCS#7-padded ciphertext blocks].
  * @throws std::runtime_error If CNG encryption fails.
@@ -164,10 +167,11 @@ std::string AESCryptoAlgorithm::encrypt(const std::string& message)
 }
 
 /**
- * @brief Extracts the prepended 16-byte IV and decrypts AES-256-CBC PKCS#7 ciphertext.
+ * Extracts the prepended 16-byte IV and decrypts AES-256-CBC PKCS#7 ciphertext.
+ *
  * @param cipher Byte string in format [16-byte IV][ciphertext].
  * @return Decrypted original plaintext byte string.
- * @throws std::invalid_argument If @p cipher is shorter than IV + one 16-byte block.
+ * @throws std::invalid_argument If `cipher` is shorter than IV + one 16-byte block.
  * @throws std::runtime_error If CNG decryption or PKCS#7 unpadding fails.
  */
 std::string AESCryptoAlgorithm::decrypt(const std::string& cipher)

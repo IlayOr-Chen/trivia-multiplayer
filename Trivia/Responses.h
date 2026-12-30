@@ -8,7 +8,7 @@
 #include "RoomManager.h"
 
 /**
- * @brief Binary protocol response opcodes sent by the server to clients.
+ * Binary protocol response opcodes sent by the server to clients.
  */
 enum ResponseCodes : uint8_t
 {
@@ -37,7 +37,7 @@ enum ResponseCodes : uint8_t
 };
 
 /**
- * @brief Response payload for a login operation.
+ * Response payload for a login operation.
  */
 struct LoginResponse
 {
@@ -45,7 +45,7 @@ struct LoginResponse
 };
 
 /**
- * @brief Response payload for a signup operation.
+ * Response payload for a signup operation.
  */
 struct SignupResponse
 {
@@ -53,7 +53,7 @@ struct SignupResponse
 };
 
 /**
- * @brief Response payload describing an error condition.
+ * Response payload describing an error condition.
  */
 struct ErrorResponse
 {
@@ -61,7 +61,7 @@ struct ErrorResponse
 };
 
 /**
- * @brief Response payload for a logout operation.
+ * Response payload for a logout operation.
  */
 struct LogoutResponse
 {
@@ -69,7 +69,7 @@ struct LogoutResponse
 };
 
 /**
- * @brief Response payload listing all currently joinable/active rooms.
+ * Response payload listing all currently joinable/active rooms.
  */
 struct GetRoomsResponse
 {
@@ -78,7 +78,7 @@ struct GetRoomsResponse
 };
 
 /**
- * @brief Response payload listing all usernames in a specific room.
+ * Response payload listing all usernames in a specific room.
  */
 struct GetPlayersInRoomResponse
 {
@@ -87,7 +87,7 @@ struct GetPlayersInRoomResponse
 };
 
 /**
- * @brief Response payload containing leaderboard high scores.
+ * Response payload containing leaderboard high scores.
  */
 struct GetHighScoreResponse
 {
@@ -96,7 +96,7 @@ struct GetHighScoreResponse
 };
 
 /**
- * @brief Response payload containing personal statistics for the logged-in user.
+ * Response payload containing personal statistics for the logged-in user.
  */
 struct GetPersonalStatsResponse
 {
@@ -105,7 +105,7 @@ struct GetPersonalStatsResponse
 };
 
 /**
- * @brief Response payload for joining a room.
+ * Response payload for joining a room.
  */
 struct JoinRoomResponse
 {
@@ -113,7 +113,7 @@ struct JoinRoomResponse
 };
 
 /**
- * @brief Response payload for creating a room.
+ * Response payload for creating a room.
  */
 struct CreateRoomResponse
 {
@@ -121,7 +121,7 @@ struct CreateRoomResponse
 };
 
 /**
- * @brief Response payload for closing a room.
+ * Response payload for closing a room.
  */
 struct CloseRoomResponse
 {
@@ -129,7 +129,7 @@ struct CloseRoomResponse
 };
 
 /**
- * @brief Response payload for starting a game.
+ * Response payload for starting a game.
  */
 struct StartGameResponse
 {
@@ -137,7 +137,7 @@ struct StartGameResponse
 };
 
 /**
- * @brief Response payload describing the current lobby state of a room.
+ * Response payload describing the current lobby state of a room.
  */
 struct GetRoomStateResponse
 {
@@ -151,7 +151,7 @@ struct GetRoomStateResponse
 };
 
 /**
- * @brief Response payload for leaving a room.
+ * Response payload for leaving a room.
  */
 struct LeaveRoomResponse
 {
@@ -159,7 +159,7 @@ struct LeaveRoomResponse
 };
 
 /**
- * @brief Response payload for leaving an active game (v4.0.0).
+ * Response payload for leaving an active game (v4.0.0).
  */
 struct LeaveGameResponse
 {
@@ -167,7 +167,7 @@ struct LeaveGameResponse
 };
 
 /**
- * @brief Response payload carrying the next trivia question and shuffled answers (v4.0.0).
+ * Response payload carrying the next trivia question and shuffled answers (v4.0.0).
  */
 struct GetQuestionResponse
 {
@@ -177,7 +177,7 @@ struct GetQuestionResponse
 };
 
 /**
- * @brief Response payload confirming an answer submission and revealing the correct answer ID (v4.0.0).
+ * Response payload confirming an answer submission and revealing the correct answer ID (v4.0.0).
  */
 struct SubmitAnswerResponse
 {
@@ -186,7 +186,7 @@ struct SubmitAnswerResponse
 };
 
 /**
- * @brief Response payload carrying ranked final game results once all players finish (v4.0.0).
+ * Response payload carrying ranked final game results once all players finish (v4.0.0).
  */
 struct GetGameResultsResponse
 {
@@ -195,7 +195,7 @@ struct GetGameResultsResponse
 };
 
 /**
- * @brief Response payload for adding a new custom question to the database (v4.0.1 bonus).
+ * Response payload for adding a new custom question to the database (v4.0.1 bonus).
  */
 struct AddQuestionResponse
 {
@@ -203,7 +203,7 @@ struct AddQuestionResponse
 };
 
 /**
- * @brief Response payload for entering Head-to-Head 1v1 matchmaking (v4.0.1 bonus).
+ * Response payload for entering Head-to-Head 1v1 matchmaking (v4.0.1 bonus).
  */
 struct JoinHeadToHeadResponse
 {

@@ -5,7 +5,8 @@
 #include "RequestHandlerFactory.h"
 
 /**
- * @brief Constructs a GameRequestHandler bound to a player and their active Game session.
+ * Constructs a GameRequestHandler bound to a player and their active Game session.
+ *
  * @param factory Reference to the RequestHandlerFactory.
  * @param user Participating player session.
  * @param game Shared pointer to the live Game instance.
@@ -24,7 +25,8 @@ GameRequestHandler::GameRequestHandler(
 }
 
 /**
- * @brief Checks whether the incoming request is a valid in-game command.
+ * Checks whether the incoming request is a valid in-game command.
+ *
  * @param req Incoming parsed request envelope.
  * @return True for GET_QUESTION, SUBMIT_ANSWER, GET_GAME_RESULTS, or LEAVE_GAME; otherwise false.
  */
@@ -37,7 +39,8 @@ bool GameRequestHandler::isRequestRelevant(const RequestInfo& req)
 }
 
 /**
- * @brief Routes a validated in-game request to the corresponding handler method.
+ * Routes a validated in-game request to the corresponding handler method.
+ *
  * @param req Incoming request envelope.
  * @param socket Active client TCP socket handle.
  * @return RequestResult containing the serialized response and next state handler.
@@ -60,7 +63,8 @@ RequestResult GameRequestHandler::handleRequest(const RequestInfo& req, SOCKET /
 }
 
 /**
- * @brief Fetches the player's next unanswered trivia question and shuffled answer map.
+ * Fetches the player's next unanswered trivia question and shuffled answer map.
+ *
  * @param reqInfo Incoming GET_QUESTION request envelope.
  * @return GetQuestionResponse with status=1 and question/answers, or status=0 if none remain.
  */
@@ -89,7 +93,8 @@ RequestResult GameRequestHandler::getQuestion(const RequestInfo& /*reqInfo*/)
 }
 
 /**
- * @brief Evaluates the player's answer choice and returns the correct answer ID for UI feedback.
+ * Evaluates the player's answer choice and returns the correct answer ID for UI feedback.
+ *
  * @param reqInfo Incoming SUBMIT_ANSWER request containing answerId (1..4 or 0 for timeout).
  * @return SubmitAnswerResponse containing status and correctAnswerId.
  */
@@ -111,7 +116,7 @@ RequestResult GameRequestHandler::submitAnswer(const RequestInfo& reqInfo)
 }
 
 /**
- * @brief Returns ranked final match results once all participants finish, or status=0 while waiting.
+ * Returns ranked final match results once all participants finish, or status=0 while waiting.
  *
  * When the final player retrieves results, the room and game entries are reclaimed automatically.
  *
@@ -149,7 +154,8 @@ RequestResult GameRequestHandler::getGameResults(const RequestInfo& /*reqInfo*/)
 }
 
 /**
- * @brief Removes a player leaving mid-game, persists their partial stats, and returns to Menu.
+ * Removes a player leaving mid-game, persists their partial stats, and returns to Menu.
+ *
  * @param reqInfo Incoming LEAVE_GAME request envelope.
  * @return LeaveGameResponse paired with MenuRequestHandler.
  */
@@ -177,7 +183,8 @@ RequestResult GameRequestHandler::leaveGame(const RequestInfo& /*reqInfo*/)
 }
 
 /**
- * @brief Helper building an ErrorResponse while keeping the client in GameRequestHandler.
+ * Helper building an ErrorResponse while keeping the client in GameRequestHandler.
+ *
  * @param msg Descriptive error message.
  * @return RequestResult containing the serialized error and `this`.
  */
