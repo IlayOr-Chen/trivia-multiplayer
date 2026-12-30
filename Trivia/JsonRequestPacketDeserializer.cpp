@@ -1,118 +1,62 @@
 #include "JsonRequestPacketDeserializer.h"
-#include <iostream>
 
-std::string JsonRequestPacketDeserializer::deserializePacket(const std::string& buffer)
+json JsonRequestPacketDeserializer::parseJson(const std::vector<unsigned char>& buffer)
 {
-    const int NUM_OF_BITS = 8;
-    std::string result;
-
-    for (size_t i = 0; i < buffer.size(); i += NUM_OF_BITS)
-    {
-        std::string byte_str = buffer.substr(i, NUM_OF_BITS);
-        int byte_value = std::stoi(byte_str, nullptr, 2);
-        result += static_cast<char>(byte_value);
-    }
-
-    return result;
+    std::string payload(buffer.begin(), buffer.end());
+    return json::parse(payload);
 }
 
-LoginRequest JsonRequestPacketDeserializer::deserializeLoginRequest(const std::vector<unsigned char>& Buffer)
+LoginRequest JsonRequestPacketDeserializer::deserializeLoginRequest(const std::vector<unsigned char>& buffer)
 {
-    int i = 0;
+    const json j = parseJson(buffer);
+
     LoginRequest req;
-    json j;
-    
-    std::string data = "";
-    for (i = 0; i < Buffer.size(); i++)
-    {
-        data += Buffer[i];
-    }
-    data = deserializePacket(data);
-
-    j = json::parse(data);
-    req.username = j["username"];
-    req.password = j["password"];
-
+    req.username = j.at("username").get<std::string>();
+    req.password = j.at("password").get<std::string>();
     return req;
 }
 
-SignUpRequest JsonRequestPacketDeserializer::deserializeSignupRequest(const std::vector<unsigned char>& Buffer)
+SignUpRequest JsonRequestPacketDeserializer::deserializeSignupRequest(const std::vector<unsigned char>& buffer)
 {
-    int i = 0;
+    const json j = parseJson(buffer);
+
     SignUpRequest req;
-    json j;
-    
-    std::string data = "";
-    for (i = 0; i < Buffer.size(); i++)
-    {
-        data += Buffer[i];
-    }
-    data = deserializePacket(data);
-
-    j = json::parse(data);
-    req.username = j["username"];
-    req.password = j["password"];
-    req.email = j["email"];
-
+    req.username = j.at("username").get<std::string>();
+    req.password = j.at("password").get<std::string>();
+    req.email = j.at("email").get<std::string>();
+    // Optional v1.0.4 bonus profile fields default to empty string when omitted.
+    req.address = j.value("address", "");
+    req.phone = j.value("phone", "");
+    req.birthDate = j.value("birthDate", "");
     return req;
 }
 
-GetPlayersInRoomRequest JsonRequestPacketDeserializer::deserializeGetPlayersRequest(const std::vector<unsigned char>& Buffer)
+GetPlayersInRoomRequest JsonRequestPacketDeserializer::deserializeGetPlayersRequest(const std::vector<unsigned char>& buffer)
 {
-    int i = 0;
+    const json j = parseJson(buffer);
+
     GetPlayersInRoomRequest req;
-    json j;
-
-    std::string data = "";
-    for (i = 0; i < Buffer.size(); i++)
-    {
-        data += Buffer[i];
-    }
-    data = deserializePacket(data);
-
-    j = json::parse(data);
-    req.roomId = j["roomId"];
-
+    req.roomId = j.at("roomId").get<unsigned int>();
     return req;
 }
 
-JoinRoomRequest JsonRequestPacketDeserializer::deserializeJoinRoomRequest(const std::vector<unsigned char>& Buffer)
+JoinRoomRequest JsonRequestPacketDeserializer::deserializeJoinRoomRequest(const std::vector<unsigned char>& buffer)
 {
-    int i = 0;
+    const json j = parseJson(buffer);
+
     JoinRoomRequest req;
-    json j;
-
-    std::string data = "";
-    for (i = 0; i < Buffer.size(); i++)
-    {
-        data += Buffer[i];
-    }
-    data = deserializePacket(data);
-
-    j = json::parse(data);
-    req.roomId = j["roomId"];
-
+    req.roomId = j.at("roomId").get<unsigned int>();
     return req;
 }
 
-CreateRoomRequest JsonRequestPacketDeserializer::deserializeCreateRoomRequest(const std::vector<unsigned char>& Buffer)
+CreateRoomRequest JsonRequestPacketDeserializer::deserializeCreateRoomRequest(const std::vector<unsigned char>& buffer)
 {
-    int i = 0;
+    const json j = parseJson(buffer);
+
     CreateRoomRequest req;
-    json j;
-
-    std::string data = "";
-    for (i = 0; i < Buffer.size(); i++)
-    {
-        data += Buffer[i];
-    }
-    data = deserializePacket(data);
-
-    j = json::parse(data);
-    req.roomName = j["roomName"];
-    req.maxUsers = j["maxUsers"];
-    req.questionCount = j["questionCount"];
-    req.answerTimeout = j["answerTimeout"];
-
+    req.roomName = j.at("roomName").get<std::string>();
+    req.maxUsers = j.at("maxUsers").get<unsigned int>();
+    req.questionCount = j.at("questionCount").get<unsigned int>();
+    req.answerTimeout = j.at("answerTimeout").get<unsigned int>();
     return req;
 }

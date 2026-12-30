@@ -1,20 +1,41 @@
 #pragma once
+
 #include "IRequestHandler.h"
-#include "RequestHandlerFactory.h"
 
 class RequestHandlerFactory;
 
+/**
+ * @brief Initial request handler for newly connected unauthenticated clients.
+ *
+ * Accepts LOGIN and SIGNUP requests and transitions authenticated clients to MenuRequestHandler.
+ */
 class LoginRequestHandler : public IRequestHandler
 {
 public:
-	LoginRequestHandler(RequestHandlerFactory& factory, std::map<SOCKET, IRequestHandler*>& clients);
-	virtual bool isRequestRelevant(RequestInfo req) override;
-	virtual RequestResult handleRequest(RequestInfo req, SOCKET socket) override;
+    /**
+     * @brief Constructs a LoginRequestHandler.
+     * @param factory Reference to the handler factory.
+     */
+    explicit LoginRequestHandler(RequestHandlerFactory& factory);
 
-	RequestResult signup(RequestInfo reqInfo);
-	RequestResult login(RequestInfo reqInfo, SOCKET socket);
+    bool isRequestRelevant(const RequestInfo& req) override;
+    RequestResult handleRequest(const RequestInfo& req, SOCKET socket) override;
 
 private:
-	RequestHandlerFactory& m_handlerFactory;
-	std::map<SOCKET, IRequestHandler*>& m_clients;
+    /**
+     * @brief Deserializes and processes a user registration request.
+     * @param reqInfo Incoming request envelope.
+     * @return SignupResponse or ErrorResponse while remaining in LoginRequestHandler.
+     */
+    RequestResult signup(const RequestInfo& reqInfo);
+
+    /**
+     * @brief Deserializes and processes a user authentication request.
+     * @param reqInfo Incoming request envelope.
+     * @param socket Active client socket handle.
+     * @return LoginResponse paired with MenuRequestHandler on success, or ErrorResponse on failure.
+     */
+    RequestResult login(const RequestInfo& reqInfo, SOCKET socket);
+
+    RequestHandlerFactory& m_handlerFactory;
 };

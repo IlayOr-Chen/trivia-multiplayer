@@ -1,71 +1,45 @@
 #include "RoomMemberRequestHandler.h"
+#include "JsonResponsePacketSerializer.h"
+#include "ProtocolConstants.h"
+#include "RequestHandlerFactory.h"
 
-RoomMemberRequestHandler::RoomMemberRequestHandler(RequestHandlerFactory& factory, LoggedUser user, Room& room, RoomManager& roomManager, std::map<SOCKET, IRequestHandler*>& clients) : m_handlerFactory(factory), m_user(user), m_room(room), m_roomManager(roomManager), m_clients(clients) {}
-
-bool RoomMemberRequestHandler::isRequestRelevant(RequestInfo req)
+RoomMemberRequestHandler::RoomMemberRequestHandler(
+    RequestHandlerFactory& factory,
+    LoggedUser user,
+    unsigned int roomId,
+    RoomManager& roomManager)
+    : BaseRoomRequestHandler(factory, std::move(user), roomId, roomManager)
 {
-	return req.id == RequestId::LEAVE_ROOM || req.id == RequestId::GET_ROOM_STATE;
 }
 
-RequestResult RoomMemberRequestHandler::handleRequest(RequestInfo req, SOCKET socket)
+bool RoomMemberRequestHandler::isRequestRelevant(const RequestInfo& req)
 {
-	switch (req.id)
-	{
-	case RequestId::LEAVE_ROOM:
-		return leaveRoom(req);
-		break;
-	case RequestId::GET_ROOM_STATE:
-		return getRoomState(req);
-		break;
-	default:
-		return RequestResult();
-	}
+    return req.id == RequestId::LEAVE_ROOM || req.id == RequestId::GET_ROOM_STATE;
 }
 
-RequestResult RoomMemberRequestHandler::leaveRoom(RequestInfo reqInfo)
+RequestResult RoomMemberRequestHandler::handleRequest(const RequestInfo& req, SOCKET /*socket*/)
 {
-	RequestResult reqResult;
-
-	int code = this->m_room.removeUser(m_user);
-
-	if (code == FAIL)
-	{
-		return errorResult("LeaveRoom failed", reqResult);
-	}
-
-	LeaveRoomResponse res;
-	res.status = LEAVE_ROOM_RESPONSE;
-
-	reqResult.response = JsonResponsePacketSerializer::serializeLeaveRoomResponse(res);
-	reqResult.newHandler = this->m_handlerFactory.createMenuRequestHandler(m_user, m_clients);
-
-	return reqResult;
+    switch (req.id)
+    {
+    case RequestId::LEAVE_ROOM:
+        return leaveRoom(req);
+    case RequestId::GET_ROOM_STATE:
+        return getRoomState(req);
+    default:
+        return createErrorResult("Request is not relevant to RoomMemberRequestHandler.");
+    }
 }
 
-RequestResult RoomMemberRequestHandler::getRoomState(RequestInfo reqInfo)
+RequestResult RoomMemberRequestHandler::leaveRoom(const RequestInfo& /*reqInfo*/)
 {
-	RequestResult reqResult;
+    // Remove user if room still exists; if admin already closed it, still cleanly return to menu.
+    m_roomManager.removeUserFromRoom(m_roomId, m_user);
 
-	GetRoomStateResponse res;
-	res.status = GET_ROOM_STATE_RESPONSE;
-	res.hasGameBegun = this->m_roomManager.getRoomState(this->m_room.getMetadataStats().id);
-	res.players = this->m_room.getAllUsers();
-	res.maxPlayers = this->m_room.getMetadataStats().maxPlayers;
-	res.questionCount = this->m_room.getMetadataStats().numOfQuestionsInGame;
-	res.answerTimeout = this->m_room.getMetadataStats().timePerQuestion;
+    LeaveRoomResponse res;
+    res.status = Protocol::STATUS_OK;
 
-	reqResult.response = JsonResponsePacketSerializer::serializeGetRoomStateResponse(res);
-	reqResult.newHandler = this;
-
-	return reqResult;
-}
-
-RequestResult RoomMemberRequestHandler::errorResult(std::string msg, RequestResult req)
-{
-	ErrorResponse res;
-	res.message = msg;
-	req.response = JsonResponsePacketSerializer::serializeErrorResponse(res);
-	req.newHandler = this;
-
-	return req;
+    RequestResult reqResult;
+    reqResult.response = JsonResponsePacketSerializer::serializeLeaveRoomResponse(res);
+    reqResult.newHandler = m_handlerFactory.createMenuRequestHandler(m_user);
+    return reqResult;
 }

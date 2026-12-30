@@ -1,138 +1,69 @@
 #include "RoomAdminRequestHandler.h"
+#include "JsonResponsePacketSerializer.h"
+#include "ProtocolConstants.h"
+#include "RequestHandlerFactory.h"
 
-RoomAdminRequestHandler::RoomAdminRequestHandler(RequestHandlerFactory& factory, LoggedUser user, Room& room, RoomManager& roomManager, std::map<SOCKET, IRequestHandler*>& clients) : m_handlerFactory(factory), m_user(user), m_room(room), m_roomManager(roomManager), m_clients(clients) {}
-
-bool RoomAdminRequestHandler::isRequestRelevant(RequestInfo req)
+RoomAdminRequestHandler::RoomAdminRequestHandler(
+    RequestHandlerFactory& factory,
+    LoggedUser user,
+    unsigned int roomId,
+    RoomManager& roomManager)
+    : BaseRoomRequestHandler(factory, std::move(user), roomId, roomManager)
 {
-	return req.id == RequestId::CLOSE_ROOM || req.id == RequestId::START_GAME || req.id == RequestId::GET_ROOM_STATE;
 }
 
-RequestResult RoomAdminRequestHandler::handleRequest(RequestInfo req, SOCKET socket)
+bool RoomAdminRequestHandler::isRequestRelevant(const RequestInfo& req)
 {
-	switch (req.id)
-	{
-	case RequestId::CLOSE_ROOM:
-		return closeRoom(req);
-		break;
-	case RequestId::START_GAME:
-		return startGame(req);
-		break;
-	case RequestId::GET_ROOM_STATE:
-		return getRoomState(req);
-		break;
-	default:
-		return RequestResult();
-	}
+    return req.id == RequestId::CLOSE_ROOM ||
+           req.id == RequestId::START_GAME ||
+           req.id == RequestId::GET_ROOM_STATE;
 }
 
-RequestResult RoomAdminRequestHandler::closeRoom(RequestInfo reqInfo)
+RequestResult RoomAdminRequestHandler::handleRequest(const RequestInfo& req, SOCKET /*socket*/)
 {
-	RequestResult reqResult;
-	int i = 0;
-
-	std::vector<LoggedUser> users = this->m_room.getLoggedUsers();
-	
-	for (i = 0; i < users.size(); i++)
-	{
-		if (users[i] != m_user)
-		{
-			LeaveRoomResponse res;
-			res.status = LEAVE_ROOM_RESPONSE;
-
-			std::vector<unsigned char> serialized_res = JsonResponsePacketSerializer::serializeLeaveRoomResponse(res);
-			m_clients[users[i].getSocket()] = this->m_handlerFactory.createMenuRequestHandler(users[i], m_clients);
-			sendResponse(users[i].getSocket(), serialized_res);
-		}
-	}
-
-	int code = this->m_roomManager.deleteRoom(this->m_room.getMetadataStats().id);
-
-	if (code == FAIL)
-	{
-		return errorResult("CloseRoom failed", reqResult);
-	}
-
-	CloseRoomResponse res;
-	res.status = CLOSE_ROOM_RESPONSE;
-
-	reqResult.response = JsonResponsePacketSerializer::serializeCloseRoomResponse(res);
-	reqResult.newHandler = this->m_handlerFactory.createMenuRequestHandler(m_user, m_clients);
-
-	return reqResult;
+    switch (req.id)
+    {
+    case RequestId::CLOSE_ROOM:
+        return closeRoom(req);
+    case RequestId::START_GAME:
+        return startGame(req);
+    case RequestId::GET_ROOM_STATE:
+        return getRoomState(req);
+    default:
+        return createErrorResult("Request is not relevant to RoomAdminRequestHandler.");
+    }
 }
 
-RequestResult RoomAdminRequestHandler::startGame(RequestInfo reqInfo)
+RequestResult RoomAdminRequestHandler::closeRoom(const RequestInfo& /*reqInfo*/)
 {
-	RequestResult reqResult;
-	int i = 0;
+    const int code = m_roomManager.deleteRoom(m_roomId);
+    if (code != static_cast<int>(Protocol::STATUS_OK))
+    {
+        return createErrorResult("Close room failed.");
+    }
 
-	std::vector<LoggedUser> users = this->m_room.getLoggedUsers();
+    CloseRoomResponse res;
+    res.status = Protocol::STATUS_OK;
 
-	for (i = 0; i < users.size(); i++)
-	{
-		if (users[i] != m_user)
-		{
-			// change the handle of each user to gameHandle
-			StartGameResponse res;
-			res.status = START_GAME_RESPONSE;
-
-			std::vector<unsigned char> serialized_res = JsonResponsePacketSerializer::serializeStartGameResponse(res);
-			m_clients[users[i].getSocket()] = this->m_handlerFactory.createMenuRequestHandler(users[i], m_clients); // gameHandler
-			sendResponse(users[i].getSocket(), serialized_res);
-		}
-	}
-
-	this->m_room.setActive(true);
-
-	StartGameResponse res;
-	res.status = START_GAME_RESPONSE;
-
-	reqResult.response = JsonResponsePacketSerializer::serializeStartGameResponse(res);
-	reqResult.newHandler = this->m_handlerFactory.createMenuRequestHandler(m_user, m_clients); //////////// gameHandler
-
-	return reqResult;
+    RequestResult reqResult;
+    reqResult.response = JsonResponsePacketSerializer::serializeCloseRoomResponse(res);
+    reqResult.newHandler = m_handlerFactory.createMenuRequestHandler(m_user);
+    return reqResult;
 }
 
-RequestResult RoomAdminRequestHandler::getRoomState(RequestInfo reqInfo)
+RequestResult RoomAdminRequestHandler::startGame(const RequestInfo& /*reqInfo*/)
 {
-	RequestResult reqResult;
+    if (!m_roomManager.setRoomActive(m_roomId, true))
+    {
+        return createErrorResult("Start game failed: room not found.");
+    }
 
-	if (m_room.getRoomId() == -1)
-	{
-		return errorResult("getRoomState failed", reqResult);
-	}
+    StartGameResponse res;
+    res.status = Protocol::STATUS_OK;
 
-	GetRoomStateResponse res;
-
-	res.status = GET_ROOM_STATE_RESPONSE;
-	res.roomName = this->m_room.getName();
-	res.hasGameBegun = this->m_roomManager.getRoomState(this->m_room.getMetadataStats().id);
-	res.players = this->m_room.getAllUsers();
-	res.maxPlayers = this->m_room.getMetadataStats().maxPlayers;
-	res.questionCount = this->m_room.getMetadataStats().numOfQuestionsInGame;
-	res.answerTimeout = this->m_room.getMetadataStats().timePerQuestion;
-
-	reqResult.response = JsonResponsePacketSerializer::serializeGetRoomStateResponse(res);
-	reqResult.newHandler = this;
-
-	return reqResult;
+    RequestResult reqResult;
+    reqResult.response = JsonResponsePacketSerializer::serializeStartGameResponse(res);
+    // GameRequestHandler will be wired in v4.0.0; keep state clean until then.
+    reqResult.newHandler = m_handlerFactory.createMenuRequestHandler(m_user);
+    return reqResult;
 }
-
-void RoomAdminRequestHandler::sendResponse(SOCKET socket, std::vector<unsigned char> res)
-{
-	if (send(socket, reinterpret_cast<char*>(res.data()), int(res.size()), 0) == INVALID_SOCKET)
-	{
-		throw std::exception("Error while sending message to client");
-	}
-}
-
-RequestResult RoomAdminRequestHandler::errorResult(std::string msg, RequestResult req)
-{
-	ErrorResponse res;
-	res.message = msg;
-	req.response = JsonResponsePacketSerializer::serializeErrorResponse(res);
-	req.newHandler = this;
-
-	return req;
-}
-

@@ -1,113 +1,157 @@
 #pragma once
-#include <string>
-#include "RoomManager.h"
-#include <vector>
 
-enum ResponseCodes
+#include <cstdint>
+#include <string>
+#include <vector>
+#include "RoomManager.h"
+
+/**
+ * @brief Binary protocol response opcodes sent by the server to clients.
+ */
+enum ResponseCodes : uint8_t
 {
-	ERROR_RESPONSE = 250,
-	LOGIN_RESPONSE = 201,
-	SIGNUP_RESPONSE = 151,
-	LOGOUT_RESPONSE = 11,
-	GET_ROOMS_RESPONSE = 21,
-	GET_PLAYERS_IN_ROOM_RESPONSE = 31,
-	GET_HIGH_SCORE_RESPONSE = 41,
-	GET_PERSONAL_STATS_RESPONSE = 51,
-	JOIN_ROOM_RESPONSE = 61,
-	CREATE_ROOM_RESPONSE = 71,
-	CLOSE_ROOM_RESPONSE = 81,
-	START_GAME_RESPONSE = 91,
-	GET_ROOM_STATE_RESPONSE = 101,
-	LEAVE_ROOM_RESPONSE = 111
+    KEY_EXCHANGE_RESPONSE = 6,
+    SESSION_KEY_ACK = 8,
+    LOGOUT_RESPONSE = 11,
+    GET_ROOMS_RESPONSE = 21,
+    GET_PLAYERS_IN_ROOM_RESPONSE = 31,
+    GET_HIGH_SCORE_RESPONSE = 41,
+    GET_PERSONAL_STATS_RESPONSE = 51,
+    JOIN_ROOM_RESPONSE = 61,
+    CREATE_ROOM_RESPONSE = 71,
+    CLOSE_ROOM_RESPONSE = 81,
+    START_GAME_RESPONSE = 91,
+    GET_ROOM_STATE_RESPONSE = 101,
+    LEAVE_ROOM_RESPONSE = 111,
+    LEAVE_GAME_RESPONSE = 121,
+    GET_QUESTION_RESPONSE = 131,
+    SUBMIT_ANSWER_RESPONSE = 141,
+    SIGNUP_RESPONSE = 151,
+    GET_GAME_RESULTS_RESPONSE = 161,
+    ADD_QUESTION_RESPONSE = 171,
+    JOIN_HEAD_TO_HEAD_RESPONSE = 181,
+    LOGIN_RESPONSE = 201,
+    ERROR_RESPONSE = 250
 };
 
+/**
+ * @brief Response payload for a login operation.
+ */
 struct LoginResponse
 {
-	unsigned int status;
-} typedef LoginResponse;
+    unsigned int status = 0;
+};
 
+/**
+ * @brief Response payload for a signup operation.
+ */
 struct SignupResponse
 {
-	unsigned int status;
-} typedef SignupResponse;
+    unsigned int status = 0;
+};
 
+/**
+ * @brief Response payload describing an error condition.
+ */
 struct ErrorResponse
 {
-	std::string message;
-} typedef ErrorResponse;
+    std::string message;
+};
 
-// LogoutResponse
+/**
+ * @brief Response payload for a logout operation.
+ */
 struct LogoutResponse
 {
-	unsigned int status;
-} typedef LogoutResponse;
+    unsigned int status = 0;
+};
 
-// GetRoomsResponse
+/**
+ * @brief Response payload listing all currently joinable/active rooms.
+ */
 struct GetRoomsResponse
 {
-	unsigned int status;
-	std::vector<RoomData> rooms;
-} typedef GetRoomsResponse;
+    unsigned int status = 0;
+    std::vector<RoomData> rooms;
+};
 
-// GetPlayersInRoomResponse
+/**
+ * @brief Response payload listing all usernames in a specific room.
+ */
 struct GetPlayersInRoomResponse
 {
-	unsigned int status;
-	std::vector<std::string> players;
-} typedef GetPlayersInRoomResponse;
+    unsigned int status = 0;
+    std::vector<std::string> players;
+};
 
-// getHighScoreResponse
+/**
+ * @brief Response payload containing leaderboard high scores.
+ */
 struct GetHighScoreResponse
 {
-	unsigned int status;
-	std::vector<std::string> statistics;
-} typedef getHighScoreResponse;
+    unsigned int status = 0;
+    std::vector<std::string> statistics;
+};
 
-// getPersonalStatsResponse
+/**
+ * @brief Response payload containing personal statistics for the logged-in user.
+ */
 struct GetPersonalStatsResponse
 {
-	unsigned int status;
-	std::vector<std::string> statistics;
-} typedef getPersonalStatsResponse;
+    unsigned int status = 0;
+    std::vector<std::string> statistics;
+};
 
-// JoinRoomResponse
+/**
+ * @brief Response payload for joining a room.
+ */
 struct JoinRoomResponse
 {
-	unsigned int status;
-} typedef JoinRoomResponse;
+    unsigned int status = 0;
+};
 
-// CreateRoomResponse
+/**
+ * @brief Response payload for creating a room.
+ */
 struct CreateRoomResponse
 {
-	unsigned int status;
-} typedef CreateRoomResponse;
+    unsigned int status = 0;
+};
 
-// CloseRoomResponse
+/**
+ * @brief Response payload for closing a room.
+ */
 struct CloseRoomResponse
 {
-	unsigned int status;
-} typedef CloseRoomResponse;
+    unsigned int status = 0;
+};
 
-// StartGameResponse
+/**
+ * @brief Response payload for starting a game.
+ */
 struct StartGameResponse
 {
-	unsigned int status;
-} typedef StartGameResponse;
+    unsigned int status = 0;
+};
 
-// GetRoomStateResponse
+/**
+ * @brief Response payload describing the current lobby state of a room.
+ */
 struct GetRoomStateResponse
 {
-	unsigned int status;
-	std::string roomName;
-	bool hasGameBegun;
-	std::vector<std::string> players;
-	unsigned int maxPlayers;
-	unsigned int questionCount;
-	unsigned int answerTimeout;
-} typedef GetRoomStateResponse;
+    unsigned int status = 0;
+    std::string roomName;
+    bool hasGameBegun = false;
+    std::vector<std::string> players;
+    unsigned int maxPlayers = 0;
+    unsigned int questionCount = 0;
+    unsigned int answerTimeout = 0;
+};
 
-// LeaveRoomResponse
+/**
+ * @brief Response payload for leaving a room.
+ */
 struct LeaveRoomResponse
 {
-	unsigned int status;
-} typedef LeaveRoomResponse;
+    unsigned int status = 0;
+};

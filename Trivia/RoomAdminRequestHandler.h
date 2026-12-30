@@ -1,31 +1,43 @@
 #pragma once
-#include "IRequestHandler.h"
-#include "RequestHandlerFactory.h"
-#include "RoomManager.h"
 
-class RequestHandlerFactory;
+#include "BaseRoomRequestHandler.h"
 
-class RoomAdminRequestHandler : public IRequestHandler
+/**
+ * @brief Request handler for a room administrator waiting in a lobby.
+ *
+ * Supports closing the room, starting the game, and polling room state.
+ */
+class RoomAdminRequestHandler : public BaseRoomRequestHandler
 {
 public:
-	RoomAdminRequestHandler(RequestHandlerFactory& factory, LoggedUser user, Room& room, RoomManager& roomManager, std::map<SOCKET, IRequestHandler*>& clients);
-	virtual bool isRequestRelevant(RequestInfo req) override;
-	virtual RequestResult handleRequest(RequestInfo req, SOCKET socket) override;
+    /**
+     * @brief Constructs a RoomAdminRequestHandler.
+     * @param factory Reference to the handler factory.
+     * @param user Room administrator user.
+     * @param roomId Identifier of the managed room.
+     * @param roomManager Reference to the shared RoomManager.
+     */
+    RoomAdminRequestHandler(
+        RequestHandlerFactory& factory,
+        LoggedUser user,
+        unsigned int roomId,
+        RoomManager& roomManager);
 
-	RequestResult closeRoom(RequestInfo reqInfo);
-	RequestResult startGame(RequestInfo reqInfo);
-	RequestResult getRoomState(RequestInfo reqInfo);
+    bool isRequestRelevant(const RequestInfo& req) override;
+    RequestResult handleRequest(const RequestInfo& req, SOCKET socket) override;
 
 private:
-	static void sendResponse(SOCKET socket, std::vector<unsigned char> res);
-	RequestResult errorResult(std::string msg, RequestResult req);
+    /**
+     * @brief Deletes the room and transitions the administrator back to the main menu.
+     * @param reqInfo Incoming request metadata.
+     * @return CloseRoomResponse paired with MenuRequestHandler.
+     */
+    RequestResult closeRoom(const RequestInfo& reqInfo);
 
-	RequestHandlerFactory& m_handlerFactory;
-	RoomManager& m_roomManager;
-
-	Room& m_room;
-	LoggedUser m_user;
-
-	std::map<SOCKET, IRequestHandler*>& m_clients;
-
+    /**
+     * @brief Activates the room and transitions the administrator into gameplay.
+     * @param reqInfo Incoming request metadata.
+     * @return StartGameResponse paired with the next state handler.
+     */
+    RequestResult startGame(const RequestInfo& reqInfo);
 };

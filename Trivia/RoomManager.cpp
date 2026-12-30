@@ -1,13 +1,13 @@
 #include "RoomManager.h"
+#include "ProtocolConstants.h"
+#include <algorithm>
+#include <iostream>
+#include <stdexcept>
 
-#define OK 1
-#define FAIL 0
-
-unsigned int RoomManager::currRoomId = 1;
-
-Room::Room(RoomData metadata, LoggedUser admin) : m_metadata(metadata)
+Room::Room(const RoomData& roomData, const LoggedUser& admin)
+    : m_metadata(roomData)
 {
-    addUser(admin);
+    m_users.push_back(admin);
 }
 
 Room::~Room()
@@ -15,133 +15,240 @@ Room::~Room()
     m_users.clear();
 }
 
-int Room::addUser(LoggedUser user)
+int Room::addUser(const LoggedUser& user)
 {
-    try 
+    if (m_metadata.isActive)
     {
-        this->m_users.push_back(user);
-        return OK;
+        return static_cast<int>(Protocol::STATUS_FAIL);
     }
-    catch (const std::exception& e)
+
+    if (m_users.size() >= m_metadata.maxPlayers)
     {
-        std::cerr << "Exception during adding user to room: " << e.what() << std::endl;
-        return FAIL;
+        return static_cast<int>(Protocol::STATUS_FAIL);
     }
+
+    if (std::find(m_users.begin(), m_users.end(), user) != m_users.end())
+    {
+        return static_cast<int>(Protocol::STATUS_FAIL);
+    }
+
+    m_users.push_back(user);
+    return static_cast<int>(Protocol::STATUS_OK);
 }
 
-int Room::removeUser(LoggedUser user)
+int Room::removeUser(const LoggedUser& user)
 {
-    try 
+    auto it = std::find(m_users.begin(), m_users.end(), user);
+    if (it != m_users.end())
     {
-        auto it = std::find(this->m_users.begin(), this->m_users.end(), LoggedUser(user));
-        if (it != this->m_users.end())
-        {
-            this->m_users.erase(it);
-            return OK;
-        }
-        return FAIL;
-
+        m_users.erase(it);
+        return static_cast<int>(Protocol::STATUS_OK);
     }
-    catch (const std::exception& e)
-    {
-        std::cerr << "Exception during removing user from room: " << e.what() << std::endl;
-        return FAIL;
-    }
+    return static_cast<int>(Protocol::STATUS_FAIL);
 }
 
-
-std::vector<std::string> Room::getAllUsers()
+std::vector<std::string> Room::getAllUsers() const
 {
-    try 
+    std::vector<std::string> usernames;
+    usernames.reserve(m_users.size());
+    for (const LoggedUser& user : m_users)
     {
-        std::vector <std::string> users;
-        for (int i = 0; i < this->m_users.size(); i++) {
-            users.push_back(this->m_users[i].getUserName());
-        }
-        return users;
+        usernames.push_back(user.getUserName());
     }
-    catch (const std::exception& e)
-    {
-        std::cerr << "Exception during returning the users in the room: " << e.what() << std::endl;
-        return std::vector<std::string>();
-    }
+    return usernames;
 }
 
-
-// return the new room id
-int RoomManager::createRoom(LoggedUser admin, RoomData metadata)
+unsigned int RoomManager::createRoom(const LoggedUser& admin, RoomData roomData)
 {
-    try 
+    if (roomData.name.empty() ||
+        roomData.maxPlayers < Protocol::MIN_ROOM_PLAYERS ||
+        roomData.maxPlayers > Protocol::MAX_ROOM_PLAYERS ||
+        roomData.numOfQuestionsInGame < Protocol::MIN_QUESTIONS_PER_GAME ||
+        roomData.numOfQuestionsInGame > Protocol::MAX_QUESTIONS_PER_GAME ||
+        roomData.timePerQuestion < Protocol::MIN_ANSWER_TIMEOUT_SEC ||
+        roomData.timePerQuestion > Protocol::MAX_ANSWER_TIMEOUT_SEC)
     {
-        if (this->m_rooms.find(metadata.id) != this->m_rooms.end())
-        {
-            std::cout << "Cant create room, room already exist.";
-        }
-        metadata.id = this->currRoomId;
-        Room newRoom = Room(metadata, admin);
-        this->m_rooms.insert(std::pair<int, Room>(metadata.id, newRoom));
-        this->currRoomId++;
+        return Protocol::INVALID_ROOM_ID;
+    }
 
-        return metadata.id;
-    }
-    catch (const std::exception& e)
-    {
-        std::cerr << "Exception during creating the room: " << e.what() << std::endl;
-        return FAIL;
-    }
+    std::lock_guard<std::mutex> lock(m_mutex);
+    roomData.id = m_nextRoomId++;
+    roomData.isActive = false;
+
+    m_rooms.emplace(roomData.id, Room(roomData, admin));
+    return roomData.id;
 }
 
-int RoomManager::deleteRoom(int roomId)
+int RoomManager::deleteRoom(unsigned int roomId)
 {
-    try 
+    std::lock_guard<std::mutex> lock(m_mutex);
+    auto it = m_rooms.find(roomId);
+    if (it != m_rooms.end())
     {
-        Room& room = getRoom(roomId);
-        room.setRoomId(-1);
-
-        auto it = m_rooms.find(roomId);
-        if (it != m_rooms.end()) 
-        {
-            m_rooms.erase(it);
-            return OK;
-        }
-        else
-        {
-            return FAIL;
-        }
+        m_rooms.erase(it);
+        return static_cast<int>(Protocol::STATUS_OK);
     }
-    catch (const std::exception& e)
-    {
-        std::cerr << "Exception during deleting the room: " << e.what() << std::endl;
-        return FAIL;
-    }
+    return static_cast<int>(Protocol::STATUS_FAIL);
 }
 
-unsigned int RoomManager::getRoomState(int roomId)
+bool RoomManager::hasRoom(unsigned int roomId) const
 {
-    Room myRoom = m_rooms[roomId];
-    return myRoom.getActive();
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_rooms.find(roomId) != m_rooms.end();
 }
 
-
-std::vector<RoomData> RoomManager::getRooms()
+unsigned int RoomManager::getRoomState(unsigned int roomId) const
 {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    auto it = m_rooms.find(roomId);
+    if (it == m_rooms.end())
+    {
+        return Protocol::STATUS_FAIL;
+    }
+    return it->second.isActive() ? Protocol::STATUS_OK : Protocol::STATUS_FAIL;
+}
+
+std::vector<RoomData> RoomManager::getRooms() const
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
     std::vector<RoomData> rooms;
-    std::map<int, Room>::iterator it = this->m_rooms.begin();
+    rooms.reserve(m_rooms.size());
 
-    for (; it != this->m_rooms.end(); it++)
+    for (const auto& entry : m_rooms)
     {
-        rooms.push_back(it->second.getMetadataStats());
+        const RoomData meta = entry.second.getMetadataStats();
+        // Exclude dedicated 1v1 matchmaking rooms and already-started rooms from public browse list.
+        if (!meta.isHeadToHead && !meta.isActive)
+        {
+            rooms.push_back(meta);
+        }
     }
 
     return rooms;
 }
 
-Room& RoomManager::getRoom(int roomID)
+Room& RoomManager::getRoom(unsigned int roomId)
 {
-    return m_rooms[roomID];
+    std::lock_guard<std::mutex> lock(m_mutex);
+    auto it = m_rooms.find(roomId);
+    if (it == m_rooms.end())
+    {
+        throw std::out_of_range("Room ID not found: " + std::to_string(roomId));
+    }
+    return it->second;
 }
 
-unsigned int RoomManager::getCurrRoomId()
+int RoomManager::addUserToRoom(unsigned int roomId, const LoggedUser& user)
 {
-    return currRoomId;
+    std::lock_guard<std::mutex> lock(m_mutex);
+    auto it = m_rooms.find(roomId);
+    if (it == m_rooms.end())
+    {
+        return static_cast<int>(Protocol::STATUS_FAIL);
+    }
+    return it->second.addUser(user);
+}
+
+int RoomManager::removeUserFromRoom(unsigned int roomId, const LoggedUser& user)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    auto it = m_rooms.find(roomId);
+    if (it == m_rooms.end())
+    {
+        return static_cast<int>(Protocol::STATUS_FAIL);
+    }
+    return it->second.removeUser(user);
+}
+
+void RoomManager::removeUserFromAllRooms(const std::string& username)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    LoggedUser dummy(username, INVALID_SOCKET);
+
+    for (auto it = m_rooms.begin(); it != m_rooms.end(); )
+    {
+        it->second.removeUser(dummy);
+        if (it->second.getAllUsers().empty())
+        {
+            it = m_rooms.erase(it);
+        }
+        else
+        {
+            ++it;
+        }
+    }
+}
+
+bool RoomManager::getRoomSnapshot(
+    unsigned int roomId,
+    RoomData& outMetadata,
+    std::vector<std::string>& outPlayers) const
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    auto it = m_rooms.find(roomId);
+    if (it == m_rooms.end())
+    {
+        return false;
+    }
+
+    outMetadata = it->second.getMetadataStats();
+    outPlayers = it->second.getAllUsers();
+    return true;
+}
+
+std::vector<LoggedUser> RoomManager::getRoomLoggedUsers(unsigned int roomId) const
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    auto it = m_rooms.find(roomId);
+    if (it == m_rooms.end())
+    {
+        return {};
+    }
+    return it->second.getLoggedUsers();
+}
+
+bool RoomManager::setRoomActive(unsigned int roomId, bool active)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+    auto it = m_rooms.find(roomId);
+    if (it == m_rooms.end())
+    {
+        return false;
+    }
+    it->second.setActive(active);
+    return true;
+}
+
+unsigned int RoomManager::joinOrCreateHeadToHeadRoom(const LoggedUser& user, bool& outIsAdmin)
+{
+    std::lock_guard<std::mutex> lock(m_mutex);
+
+    // Look for an open 1v1 matchmaking room with exactly one waiting opponent.
+    for (auto& entry : m_rooms)
+    {
+        Room& room = entry.second;
+        const RoomData meta = room.getMetadataStats();
+        if (meta.isHeadToHead && !meta.isActive && room.getAllUsers().size() == 1)
+        {
+            if (room.addUser(user) == static_cast<int>(Protocol::STATUS_OK))
+            {
+                outIsAdmin = false;
+                return meta.id;
+            }
+        }
+    }
+
+    // No waiting opponent found; create a new 1v1 room and wait as admin.
+    RoomData h2hData;
+    h2hData.id = m_nextRoomId++;
+    h2hData.name = "1v1 Match #" + std::to_string(h2hData.id);
+    h2hData.maxPlayers = Protocol::HEAD_TO_HEAD_MAX_PLAYERS;
+    h2hData.numOfQuestionsInGame = Protocol::HEAD_TO_HEAD_QUESTION_COUNT;
+    h2hData.timePerQuestion = Protocol::HEAD_TO_HEAD_TIMEOUT_SEC;
+    h2hData.isActive = false;
+    h2hData.isHeadToHead = true;
+
+    m_rooms.emplace(h2hData.id, Room(h2hData, user));
+    outIsAdmin = true;
+    return h2hData.id;
 }
