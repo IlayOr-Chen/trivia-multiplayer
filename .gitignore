@@ -52,6 +52,7 @@ ipch/
 project.lock.json
 project.fragment.lock.json
 artifacts/
+dist/
 TestResult.xml
 [Tt]est[Rr]esult*/
 
