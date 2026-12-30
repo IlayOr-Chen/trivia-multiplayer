@@ -1,0 +1,52 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build C++ Server (Release x64)
+        run: msbuild Trivia/Trivia.sln /p:Configuration=Release /p:Platform=x64 /m /v:minimal
+
+      - name: Build C# WPF Client (Release)
+        run: dotnet build TriviaClient/TriviaClient.csproj -c Release --verbosity minimal
+
+      - name: Run C++ Unit Self-Tests (Regex, OTP, AES-256, RSA-2048)
+        shell: pwsh
+        run: |
+          $tmp = Join-Path $env:RUNNER_TEMP "trivia_selftest"
+          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+          Push-Location $tmp
+          & "$env:GITHUB_WORKSPACE\Trivia\x64\Release\Trivia.exe" --self-test
+          $code = $LASTEXITCODE
+          Pop-Location
+          exit $code
+
+      - name: Run Python End-to-End Integration Tests
+        run: python tests/integration_tests.py --server Trivia/x64/Release/Trivia.exe
+
+      - name: Run C++ CNG <-> .NET Encrypted Handshake Tests
+        shell: powershell
+        run: .\tests\test_encrypted_handshake.ps1 -ServerPath Trivia\x64\Release\Trivia.exe
