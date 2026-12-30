@@ -155,8 +155,20 @@ function Aes-Decrypt($key, [byte[]]$cipher) {
 }
 
 try {
-    Start-Sleep -Milliseconds 900
-    $tcp = New-Object System.Net.Sockets.TcpClient("127.0.0.1", 5732)
+    # Poll port 5732 up to 5 seconds until the server finishes RSA key generation and listen().
+    $deadline = (Get-Date).AddSeconds(5)
+    $tcp = $null
+    while ((Get-Date) -lt $deadline) {
+        try {
+            $tcp = New-Object System.Net.Sockets.TcpClient("127.0.0.1", 5732)
+            break
+        } catch {
+            Start-Sleep -Milliseconds 150
+        }
+    }
+    if ($null -eq $tcp) {
+        throw "Trivia server did not start listening on port 5732 within 5 seconds."
+    }
     $stream = $tcp.GetStream()
 
     # 1. Request RSA-2048 public key from C++ server
@@ -211,8 +223,13 @@ finally {
     if ($proc -and -not $proc.HasExited) {
         $proc.StandardInput.WriteLine("EXIT")
         $proc.StandardInput.Flush()
-        $proc.WaitForExit(3000) | Out-Null
-        if (-not $proc.HasExited) { $proc.Kill() }
+        if (-not $proc.WaitForExit(3000)) {
+            $proc.Kill()
+            $proc.WaitForExit(3000) | Out-Null
+        }
     }
-    if (Test-Path $tempDir) { Remove-Item -Recurse -Force $tempDir }
+    if ($proc) { $proc.Dispose() }
+    if (Test-Path $tempDir) {
+        Remove-Item -Recurse -Force $tempDir -ErrorAction SilentlyContinue
+    }
 }
