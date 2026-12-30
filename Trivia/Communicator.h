@@ -4,30 +4,35 @@
 #include <Windows.h>
 #include <atomic>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <vector>
+#include "ICryptoAlgorithm.h"
 #include "IRequestHandler.h"
+#include "OTPCryptoAlgorithm.h"
 #include "RequestHandlerFactory.h"
+#include "RSACryptoAlgorithm.h"
 
 /**
- * @brief Multithreaded TCP server socket manager handling client connections and binary framing.
+ * @brief Multithreaded TCP server socket manager with hybrid RSA-2048 + AES-256-CBC encryption.
  *
  * Accepts incoming TCP connections, spawns a dedicated worker thread per client,
- * parses framed binary packets, dispatches them to each client's active IRequestHandler,
- * and ensures leak-free handler lifecycle and disconnect cleanup.
+ * negotiates per-session AES-256-CBC keys using the server's RSA-2048 keypair,
+ * transparently decrypts incoming requests and encrypts outgoing responses,
+ * and dispatches framed packets to each client's active IRequestHandler.
  */
 class Communicator
 {
 public:
     /**
-     * @brief Creates the listening TCP socket and binds this communicator to the handler factory.
+     * @brief Creates the listening TCP socket and initializes server cryptographic engines.
      * @param factory Reference to the shared RequestHandlerFactory.
-     * @throws std::runtime_error If socket creation fails.
+     * @throws std::runtime_error If socket or crypto initialization fails.
      */
     explicit Communicator(RequestHandlerFactory& factory);
 
     /**
-     * @brief Closes all client and listening sockets and frees all owned request handlers.
+     * @brief Closes all sockets and frees all owned request handlers and session ciphers.
      */
     ~Communicator();
 
@@ -46,43 +51,41 @@ public:
     void stop();
 
 private:
-    /**
-     * @brief Accepts a single incoming client connection and detaches its worker thread.
-     */
     void startHandleRequests();
-
-    /**
-     * @brief Worker thread loop serving a single connected TCP client until disconnect.
-     * @param clientSocket Accepted TCP client socket handle.
-     */
     void handleNewClient(SOCKET clientSocket);
-
-    /**
-     * @brief Cleans up user sessions, rooms, handler memory, and socket for a disconnected client.
-     * @param clientSocket Disconnecting client socket handle.
-     */
     void cleanupClient(SOCKET clientSocket);
 
     /**
-     * @brief Reads exactly @p length bytes from a TCP stream socket.
-     * @param socket Active client socket.
-     * @param buffer Destination buffer of at least @p length bytes.
-     * @param length Exact byte count required.
-     * @return True if all bytes were read; false on clean EOF or socket error.
+     * @brief Handles KEY_EXCHANGE_INIT and SESSION_KEY handshake packets for a client socket.
+     * @param clientSocket Active client socket.
+     * @param code Incoming request opcode.
+     * @param payload Raw request payload bytes.
+     * @return True if the packet was a handshake control packet and was fully handled.
      */
-    static bool recvExact(SOCKET socket, char* buffer, size_t length);
+    bool handleCryptoHandshake(SOCKET clientSocket, uint8_t code, const std::vector<unsigned char>& payload);
 
     /**
-     * @brief Writes all bytes of @p data to a TCP stream socket, handling partial sends.
-     * @param socket Active client socket.
-     * @param data Byte buffer to transmit.
-     * @return True if all bytes were transmitted; false on socket error.
+     * @brief Encrypts the payload portion of a serialized response packet using @p cipher.
+     * @param plainFrame Plaintext framed packet ([1B code][4B length][JSON]).
+     * @param cipher Active per-client symmetric cipher.
+     * @return Re-framed packet with encrypted payload ([1B code][4B encLength][ciphertext]).
      */
+    static std::vector<unsigned char> encryptResponseFrame(
+        const std::vector<unsigned char>& plainFrame,
+        ICryptoAlgorithm* cipher);
+
+    static bool recvExact(SOCKET socket, char* buffer, size_t length);
     static bool sendAll(SOCKET socket, const std::vector<unsigned char>& data);
 
     SOCKET m_serverSocket = INVALID_SOCKET;
     std::atomic<bool> m_isRunning{ false };
     std::map<SOCKET, IRequestHandler*> m_clients;
+    std::map<SOCKET, std::unique_ptr<ICryptoAlgorithm>> m_clientCiphers;
     std::mutex m_clientsMutex;
     RequestHandlerFactory& m_handlerFactory;
+
+    // Cryptographic engines (v5.0.0 OTP with DB persistence + v5.0.1 RSA-2048/AES-256)
+    std::unique_ptr<RSACryptoAlgorithm> m_rsaCrypto;
+    std::unique_ptr<OTPCryptoAlgorithm> m_otpCrypto;
+    ICryptoAlgorithm* m_cryptoAlgorithm = nullptr;
 };
